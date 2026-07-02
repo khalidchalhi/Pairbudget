@@ -1,0 +1,264 @@
+// @vitest-environment node
+
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  addDoc,
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  setDoc,
+  Timestamp,
+  updateDoc,
+} from 'firebase/firestore';
+
+const PROJECT_ID = 'pairbudget-rules-test';
+const USER_A = 'user-a-provider';
+const USER_B = 'user-b-spender';
+const USER_C = 'user-c-unrelated';
+const POCKET_A = 'pocket-a';
+const INVITE_A = 'ABC123';
+const TX_A = 'tx-owned-by-provider';
+const TX_B = 'tx-owned-by-spender';
+
+let testEnv: RulesTestEnvironment | undefined;
+
+const getTestEnv = () => {
+  if (!testEnv) {
+    throw new Error('Firestore rules test environment was not initialized');
+  }
+  return testEnv;
+};
+
+const authedDb = (uid: string) => getTestEnv().authenticatedContext(uid).firestore();
+
+const seedData = async () => {
+  await getTestEnv().withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const now = Timestamp.fromDate(new Date('2026-01-01T00:00:00.000Z'));
+
+    await setDoc(doc(db, 'users', USER_A), {
+      uid: USER_A,
+      name: 'Provider A',
+      email: 'provider@example.com',
+      pocketIds: [POCKET_A],
+      preferredLanguage: 'en',
+      createdAt: now,
+    });
+    await setDoc(doc(db, 'users', USER_B), {
+      uid: USER_B,
+      name: 'Spender B',
+      email: 'spender@example.com',
+      pocketIds: [POCKET_A],
+      preferredLanguage: 'en',
+      createdAt: now,
+    });
+    await setDoc(doc(db, 'publicUsers', USER_A), {
+      uid: USER_A,
+      name: 'Provider A',
+    });
+    await setDoc(doc(db, 'publicUsers', USER_B), {
+      uid: USER_B,
+      name: 'Spender B',
+    });
+    await setDoc(doc(db, 'pockets', POCKET_A), {
+      id: POCKET_A,
+      name: 'Pocket A',
+      inviteCode: INVITE_A,
+      participants: [USER_A, USER_B],
+      roles: {
+        [USER_A]: 'provider',
+        [USER_B]: 'spender',
+      },
+      balance: 100,
+      totalFunded: 150,
+      totalSpent: 50,
+      createdAt: now,
+    });
+    await setDoc(doc(db, 'transactions', TX_A), {
+      pocketId: POCKET_A,
+      userId: USER_A,
+      clientMutationId: 'provider-mut-1',
+      mutationKey: TX_A,
+      type: 'fund',
+      category: '',
+      description: 'Initial funding',
+      amount: 150,
+      date: now,
+      createdAt: now,
+    });
+    await setDoc(doc(db, 'transactions', TX_B), {
+      pocketId: POCKET_A,
+      userId: USER_B,
+      clientMutationId: 'spender-mut-1',
+      mutationKey: TX_B,
+      type: 'expense',
+      category: 'Groceries',
+      description: 'Milk',
+      amount: 10,
+      date: now,
+      createdAt: now,
+    });
+    await setDoc(doc(db, 'inviteCodes', INVITE_A), {
+      code: INVITE_A,
+      pocketId: POCKET_A,
+      createdBy: USER_A,
+      createdAt: now,
+    });
+  });
+};
+
+describe('firestore.rules', () => {
+  beforeAll(async () => {
+    testEnv = await initializeTestEnvironment({
+      projectId: PROJECT_ID,
+      firestore: {
+        rules: readFileSync('firestore.rules', 'utf8'),
+      },
+    });
+  });
+
+  beforeEach(async () => {
+    await getTestEnv().clearFirestore();
+    await seedData();
+  });
+
+  afterAll(async () => {
+    await testEnv?.cleanup();
+  });
+
+  it('blocks an unrelated user from reading a pocket', async () => {
+    await assertFails(getDoc(doc(authedDb(USER_C), 'pockets', POCKET_A)));
+  });
+
+  it('blocks an unrelated user from reading a pocket transaction', async () => {
+    await assertFails(getDoc(doc(authedDb(USER_C), 'transactions', TX_A)));
+  });
+
+  it('blocks a spender from editing a provider transaction', async () => {
+    await assertFails(updateDoc(doc(authedDb(USER_B), 'transactions', TX_A), {
+      amount: 140,
+      updatedAt: Timestamp.now(),
+    }));
+  });
+
+  it('allows a provider to edit a spender transaction', async () => {
+    await assertSucceeds(updateDoc(doc(authedDb(USER_A), 'transactions', TX_B), {
+      amount: 12,
+      updatedAt: Timestamp.now(),
+    }));
+  });
+
+  it('prevents transaction immutable field changes', async () => {
+    await assertFails(updateDoc(doc(authedDb(USER_A), 'transactions', TX_B), {
+      userId: USER_A,
+      updatedAt: Timestamp.now(),
+    }));
+  });
+
+  it('requires deletedBy to match the actor when soft-deleting', async () => {
+    await assertFails(updateDoc(doc(authedDb(USER_A), 'transactions', TX_B), {
+      deleted: true,
+      deletedAt: Timestamp.now(),
+      deletedBy: USER_C,
+    }));
+
+    await assertSucceeds(updateDoc(doc(authedDb(USER_A), 'transactions', TX_B), {
+      deleted: true,
+      deletedAt: Timestamp.now(),
+      deletedBy: USER_A,
+    }));
+  });
+
+  it('blocks unrelated users from private user profiles', async () => {
+    await assertFails(getDoc(doc(authedDb(USER_C), 'users', USER_A)));
+  });
+
+  it('allows signed-in users to read minimal public display profiles', async () => {
+    await assertSucceeds(getDoc(doc(authedDb(USER_C), 'publicUsers', USER_A)));
+  });
+
+  it('rejects public display profiles with private fields', async () => {
+    await assertFails(setDoc(doc(authedDb(USER_C), 'publicUsers', USER_C), {
+      uid: USER_C,
+      name: 'User C',
+      email: 'unrelated@example.com',
+    }));
+  });
+
+  it('blocks forged client audit log writes and reads', async () => {
+    await assertFails(addDoc(collection(authedDb(USER_A), 'audit-logs'), {
+      actorUid: USER_A,
+      action: 'pocket.delete',
+      targetId: POCKET_A,
+      targetType: 'pocket',
+      metadata: {},
+      createdAt: Timestamp.now(),
+    }));
+
+    await getTestEnv().withSecurityRulesDisabled(async (context) => {
+      await setDoc(doc(context.firestore(), 'audit-logs', 'audit-1'), {
+        actorUid: USER_A,
+        action: 'pocket.delete',
+        targetId: POCKET_A,
+        targetType: 'pocket',
+        metadata: {},
+        createdAt: Timestamp.now(),
+      });
+    });
+
+    await assertFails(getDoc(doc(authedDb(USER_A), 'audit-logs', 'audit-1')));
+    await assertFails(deleteDoc(doc(authedDb(USER_A), 'audit-logs', 'audit-1')));
+  });
+
+  it('blocks arbitrary invite code mappings', async () => {
+    await assertFails(setDoc(doc(authedDb(USER_C), 'inviteCodes', 'BAD999'), {
+      code: 'BAD999',
+      pocketId: POCKET_A,
+      createdBy: USER_C,
+      createdAt: Timestamp.now(),
+    }));
+  });
+
+  it('blocks direct joins when a pocket is already full', async () => {
+    await assertFails(updateDoc(doc(authedDb(USER_C), 'pockets', POCKET_A), {
+      participants: [USER_A, USER_B, USER_C],
+      [`roles.${USER_C}`]: 'spender',
+    }));
+  });
+
+  it('blocks forged transaction mutation identities', async () => {
+    await assertFails(setDoc(doc(authedDb(USER_A), 'transactions', `${POCKET_A}_${USER_B}_retry-1234`), {
+      pocketId: POCKET_A,
+      userId: USER_B,
+      clientMutationId: 'retry-1234',
+      mutationKey: `${POCKET_A}_${USER_B}_retry-1234`,
+      type: 'expense',
+      category: 'Groceries',
+      description: 'Forged spend',
+      amount: 10,
+      date: Timestamp.now(),
+      createdAt: Timestamp.now(),
+    }));
+
+    await assertFails(setDoc(doc(authedDb(USER_A), 'transactions', `${POCKET_A}_${USER_B}_retry-5678`), {
+      pocketId: POCKET_A,
+      userId: USER_A,
+      clientMutationId: 'retry-5678',
+      mutationKey: `${POCKET_A}_${USER_B}_retry-5678`,
+      type: 'expense',
+      category: 'Groceries',
+      description: 'Forged mutation key',
+      amount: 10,
+      date: Timestamp.now(),
+      createdAt: Timestamp.now(),
+    }));
+  });
+});

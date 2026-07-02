@@ -4,7 +4,14 @@ export interface User {
   email: string;
   currentPocketId?: string;
   pocketIds: string[]; // Array of pocket IDs the user belongs to
+  preferredLanguage?: string;
+  preferredCurrency?: string;
   createdAt: Date;
+}
+
+export interface PublicUser {
+  uid: string;
+  name: string;
 }
 
 export interface Pocket {
@@ -19,18 +26,31 @@ export interface Pocket {
   totalFunded: number;
   totalSpent: number;
   inviteCode?: string;
+  deleted?: boolean;
+  deletedAt?: Date;
+  deletedBy?: string;
 }
 
 export interface Transaction {
   id: string;
   pocketId: string;
   userId: string;
+  clientMutationId?: string;
+  mutationKey?: string;
   type: 'fund' | 'expense';
   category: string;
   description: string;
   amount: number;
   date: Date;
   receiptUrl?: string;
+  createdAt: Date;
+  updatedAt?: Date;
+}
+
+export interface InviteCodeReservation {
+  code: string;
+  pocketId: string;
+  createdBy: string;
   createdAt: Date;
 }
 

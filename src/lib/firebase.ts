@@ -1,16 +1,37 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, connectAuthEmulator } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, enableNetwork, disableNetwork, clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore';
-import { getStorage, connectStorageEmulator } from 'firebase/storage';
+import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import { clearIndexedDbPersistence, connectFirestoreEmulator, disableNetwork, enableNetwork, getFirestore, terminate, waitForPendingWrites } from 'firebase/firestore';
+import { connectStorageEmulator, getStorage } from 'firebase/storage';
+import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
+import { getPerformance } from 'firebase/performance';
+import { logger } from './logger';
+
+const requiredEnv = {
+  NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  NEXT_PUBLIC_FIREBASE_APP_ID: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+};
+
+const missingEnvVars = Object.entries(requiredEnv)
+  .filter(([, value]) => !value)
+  .map(([key]) => key);
+
+if (missingEnvVars.length > 0) {
+  const message = `Missing Firebase environment variables: ${missingEnvVars.join(', ')}`;
+  logger.error(message);
+  throw new Error(message);
+}
 
 const firebaseConfig = {
-  // Replace with your Firebase config
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: requiredEnv.NEXT_PUBLIC_FIREBASE_API_KEY!,
+  authDomain: requiredEnv.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN!,
+  projectId: requiredEnv.NEXT_PUBLIC_FIREBASE_PROJECT_ID!,
+  storageBucket: requiredEnv.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET!,
+  messagingSenderId: requiredEnv.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID!,
+  appId: requiredEnv.NEXT_PUBLIC_FIREBASE_APP_ID!,
 };
 
 // Initialize Firebase
@@ -20,6 +41,23 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
+export const functions = getFunctions(app);
+export const performance =
+  typeof window !== 'undefined'
+    ? (() => {
+        try {
+          const perf = getPerformance(app);
+          // Disable automatic instrumentation — Firebase tries to record LCP element
+          // selectors as trace attributes, but Tailwind's colon-prefixed classes
+          // (hover:, lg:, etc.) are invalid Firebase attribute values.
+          perf.instrumentationEnabled = false;
+          return perf;
+        } catch (error) {
+          logger.warn('Firebase Performance could not be initialized', { error });
+          return null;
+        }
+      })()
+    : null;
 
 // Track recovery attempts and subscription health
 let recoveryAttempts = 0;
@@ -35,21 +73,22 @@ if (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_USE_FIREBA
     connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
     connectFirestoreEmulator(db, 'localhost', 8080);
     connectStorageEmulator(storage, 'localhost', 9199);
+    connectFunctionsEmulator(functions, 'localhost', 5001);
   } catch {
-    console.log('Emulators already connected or not available');
+    logger.debug('Emulators already connected or not available');
   }
 }
 
 // Enhanced Firebase connection recovery utilities
 export const resetFirestoreConnection = async (aggressive = false) => {
   try {
-    console.log(`${aggressive ? 'Aggressively r' : 'R'}esetting Firestore connection...`);
+    logger.debug(`${aggressive ? 'Aggressively r' : 'R'}esetting Firestore connection...`);
     
     // Wait for any pending writes before disrupting connection
     try {
       await waitForPendingWrites(db);
     } catch (error) {
-      console.warn('Could not wait for pending writes:', error);
+      logger.warn('Could not wait for pending writes', { error });
     }
     
     // Disable network first
@@ -62,7 +101,7 @@ export const resetFirestoreConnection = async (aggressive = false) => {
     // Re-enable network
     await enableNetwork(db);
     
-    console.log('Firestore connection reset successfully');
+    logger.debug('Firestore connection reset successfully');
     
     // Reset recovery tracking if successful
     if (subscriptionHealthState === 'corrupted') {
@@ -70,14 +109,14 @@ export const resetFirestoreConnection = async (aggressive = false) => {
     }
     
   } catch (error) {
-    console.warn('Error resetting Firestore connection:', error);
+    logger.warn('Error resetting Firestore connection', { error });
     throw error;
   }
 };
 
 export const clearFirestoreCache = async () => {
   try {
-    console.log('Clearing Firestore cache...');
+    logger.debug('Clearing Firestore cache...');
     
     // Disable network first
     await disableNetwork(db);
@@ -91,31 +130,31 @@ export const clearFirestoreCache = async () => {
     // Re-enable network
     await enableNetwork(db);
     
-    console.log('Firestore cache cleared successfully');
+    logger.debug('Firestore cache cleared successfully');
     
     // Mark as recovering from cache clear
     subscriptionHealthState = 'recovering';
     
   } catch (error) {
-    console.warn('Error clearing Firestore cache:', error);
+    logger.warn('Error clearing Firestore cache', { error });
     // If clearing fails, try just resetting the connection
     try {
       await resetFirestoreConnection(true);
     } catch (resetError) {
-      console.warn('Error during fallback connection reset:', resetError);
+        logger.warn('Error during fallback connection reset', { error: resetError });
     }
   }
 };
 
 export const terminateAndReinitializeFirestore = async () => {
   try {
-    console.log('Terminating and reinitializing Firestore instance...');
+    logger.debug('Terminating and reinitializing Firestore instance...');
     
     // Wait for pending writes
     try {
       await waitForPendingWrites(db);
     } catch (error) {
-      console.warn('Could not wait for pending writes during termination:', error);
+      logger.warn('Could not wait for pending writes during termination', { error });
     }
     
     // Terminate the instance
@@ -126,18 +165,18 @@ export const terminateAndReinitializeFirestore = async () => {
     
     // Note: In a real scenario, you'd need to reinitialize the Firestore instance
     // This is a limitation of the current Firebase SDK - termination is mostly permanent
-    console.log('Firestore terminated - app needs restart for full recovery');
+    logger.info('Firestore terminated - app needs restart for full recovery');
     
     return true;
   } catch (error) {
-    console.warn('Error terminating Firestore:', error);
+    logger.warn('Error terminating Firestore', { error });
     return false;
   }
 };
 
 export const performMemoryCleanup = async () => {
   try {
-    console.log('Performing memory cleanup...');
+    logger.debug('Performing memory cleanup...');
     
     // Force garbage collection if available (development only)
     if (typeof window !== 'undefined' && 'gc' in window) {
@@ -154,20 +193,20 @@ export const performMemoryCleanup = async () => {
         try {
           localStorage.removeItem(key);
         } catch (error) {
-          console.warn(`Could not remove localStorage key ${key}:`, error);
+          logger.warn(`Could not remove localStorage key ${key}`, { error });
         }
       });
     }
     
-    console.log('Memory cleanup completed');
+    logger.debug('Memory cleanup completed');
   } catch (error) {
-    console.warn('Error during memory cleanup:', error);
+    logger.warn('Error during memory cleanup', { error });
   }
 };
 
 // Enhanced error handler with progressive recovery strategies
 export const handleFirebaseInternalError = async (error: Error | unknown) => {
-  console.error('Firebase internal error detected:', error);
+  logger.error('Firebase internal error detected', { error });
   
   const errorMessage = error instanceof Error ? error.message : String(error);
   const errorCode = (error as Record<string, unknown>)?.code as string || '';
@@ -182,18 +221,18 @@ export const handleFirebaseInternalError = async (error: Error | unknown) => {
                             errorMessage.includes('Fe:-1');
   
   if (isInternalAssertion || isSubscriptionError) {
-    console.log('Attempting to recover from Firebase internal error...');
+    logger.info('Attempting to recover from Firebase internal error...');
     
     // Check if we're in a recovery cooldown period
     const now = Date.now();
     if (now - lastRecoveryTime < RECOVERY_COOLDOWN) {
-      console.log('Still in recovery cooldown, skipping recovery attempt');
+      logger.info('Still in recovery cooldown, skipping recovery attempt');
       return false;
     }
     
     // Check if we've exceeded max recovery attempts
     if (recoveryAttempts >= MAX_RECOVERY_ATTEMPTS) {
-      console.error('Max recovery attempts exceeded, manual intervention required');
+      logger.error('Max recovery attempts exceeded, manual intervention required');
       subscriptionHealthState = 'failed';
       
       // Suggest page reload to user
@@ -216,39 +255,39 @@ export const handleFirebaseInternalError = async (error: Error | unknown) => {
       // Progressive recovery strategy based on attempt number
       if (recoveryAttempts === 1) {
         // First attempt: Simple connection reset
-        console.log('Recovery attempt 1: Simple connection reset');
+        logger.info('Recovery attempt 1: Simple connection reset');
         await resetFirestoreConnection(false);
         
       } else if (recoveryAttempts === 2) {
         // Second attempt: Aggressive connection reset
-        console.log('Recovery attempt 2: Aggressive connection reset');
+        logger.info('Recovery attempt 2: Aggressive connection reset');
         await resetFirestoreConnection(true);
         
       } else if (recoveryAttempts === 3) {
         // Third attempt: Clear cache and reset
-        console.log('Recovery attempt 3: Clear cache and reset');
+        logger.info('Recovery attempt 3: Clear cache and reset');
         await clearFirestoreCache();
         
       } else if (recoveryAttempts === 4) {
         // Fourth attempt: Memory cleanup and cache clear
-        console.log('Recovery attempt 4: Memory cleanup and cache clear');
+        logger.info('Recovery attempt 4: Memory cleanup and cache clear');
         await performMemoryCleanup();
         await clearFirestoreCache();
         
       } else {
         // Final attempt: Terminate and suggest restart
-        console.log('Recovery attempt 5: Terminate and suggest restart');
+        logger.info('Recovery attempt 5: Terminate and suggest restart');
         await terminateAndReinitializeFirestore();
       }
       
       // Wait a bit longer after recovery
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      console.log(`Recovery attempt ${recoveryAttempts} completed`);
+      logger.info(`Recovery attempt ${recoveryAttempts} completed`);
       return true;
       
     } catch (recoveryError) {
-      console.warn(`Recovery attempt ${recoveryAttempts} failed:`, recoveryError);
+      logger.warn(`Recovery attempt ${recoveryAttempts} failed`, { error: recoveryError });
       return false;
     }
   }
@@ -264,20 +303,20 @@ export const resetRecoveryTracking = () => {
   recoveryAttempts = 0;
   lastRecoveryTime = 0;
   subscriptionHealthState = 'healthy';
-  console.log('Recovery tracking reset - subscriptions healthy');
+  logger.info('Recovery tracking reset - subscriptions healthy');
 };
 
 // Emergency reset function (can be called manually via console or hotkey)
 export const emergencyFirebaseReset = async () => {
-  console.warn('Emergency Firebase reset initiated');
+  logger.warn('Emergency Firebase reset initiated');
   try {
     await performMemoryCleanup();
     await clearFirestoreCache();
     resetRecoveryTracking();
-    console.log('Emergency reset completed');
+    logger.info('Emergency reset completed');
     return true;
   } catch (error) {
-    console.error('Emergency reset failed:', error);
+    logger.error('Emergency reset failed', { error });
     return false;
   }
 };
@@ -286,12 +325,18 @@ export const emergencyFirebaseReset = async () => {
 if (typeof window !== 'undefined') {
   window.addEventListener('unhandledrejection', (event) => {
     const error = event.reason;
-    if (error && typeof error === 'object' && 'message' in error) {
-      const message = String(error.message);
+    // Suppress undefined/null rejections — these come from Firebase SDK internals.
+    // stopImmediatePropagation() prevents Next.js dev overlay from also showing it.
+    if (error === undefined || error === null) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      return;
+    }
+    if (typeof error === 'object' && 'message' in error) {
+      const message = String((error as { message: unknown }).message);
       if (message.includes('FIRESTORE') && message.includes('INTERNAL ASSERTION FAILED')) {
-        console.warn('Caught unhandled Firebase error, attempting recovery');
-        handleFirebaseInternalError(error);
-        // Prevent the error from being logged to console
+        logger.warn('Caught unhandled Firebase error, attempting recovery', { error });
+        handleFirebaseInternalError(error).catch(() => {});
         event.preventDefault();
       }
     }
@@ -301,7 +346,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('keydown', (event) => {
     if (event.ctrlKey && event.shiftKey && event.key === 'R') {
       event.preventDefault();
-      console.log('Emergency Firebase reset hotkey triggered');
+      logger.info('Emergency Firebase reset hotkey triggered');
       emergencyFirebaseReset();
     }
   });

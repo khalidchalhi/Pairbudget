@@ -1,0 +1,440 @@
+{
+  "common": {
+    "loading": "جاري التحميل...",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "back": "رجوع",
+    "next": "التالي",
+    "previous": "السابق",
+    "search": "بحث",
+    "filter": "تصفية",
+    "export": "تصدير",
+    "language": "اللغة",
+    "close": "إغلاق",
+    "closeDialog": "إغلاق النافذة",
+    "signOut": "تسجيل الخروج",
+    "morning": "صباح الخير",
+    "afternoon": "مساء الخير",
+    "evening": "مساء الخير",
+    "user": "المستخدم"
+  },
+  "navigation": {
+    "pairbudget": "بير بدجت",
+    "dashboard": "لوحة التحكم",
+    "allTransactions": "جميع المعاملات",
+    "signIn": "تسجيل الدخول",
+    "signOut": "تسجيل الخروج",
+    "getStarted": "ابدأ الآن"
+  },
+  "auth": {
+    "signIn": "تسجيل الدخول",
+    "signUp": "إنشاء حساب",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "confirmPassword": "تأكيد كلمة المرور",
+    "name": "الاسم الكامل",
+    "preferredLanguage": "اللغة المفضلة",
+    "createAccount": "إنشاء حساب",
+    "alreadyHaveAccount": "هل لديك حساب بالفعل؟",
+    "dontHaveAccount": "ليس لديك حساب؟",
+    "forgotPassword": "نسيت كلمة المرور؟",
+    "rememberMe": "تذكرني",
+    "description": {
+      "login": "ادخل إلى لوحة الميزانية المشتركة",
+      "signup": "انضم إلى PairBudget لإدارة المصروفات معًا"
+    },
+    "languages": {
+      "en": "English",
+      "fr": "Français",
+      "ar": "العربية"
+    },
+    "signInInstead": "سجّل الدخول بدلًا من ذلك",
+    "clearCacheRetry": "امسح التخزين المؤقت وحاول مرة أخرى",
+    "termsOfService": "شروط الخدمة",
+    "privacyPolicy": "سياسة الخصوصية",
+    "agreeToTermsPrefix": "أوافق على",
+    "and": "و",
+    "loading": {
+      "signingIn": "جاري تسجيل الدخول...",
+      "creatingAccount": "جاري إنشاء الحساب..."
+    },
+    "success": {
+      "accountCreated": "تم إنشاء الحساب بنجاح! مرحبًا بك في PairBudget.",
+      "welcomeBack": "مرحبًا بعودتك! جارٍ تحويلك إلى لوحة التحكم...",
+      "cacheCleared": "تم مسح التخزين المؤقت. يرجى محاولة تسجيل الدخول مرة أخرى."
+    },
+    "errors": {
+      "unexpected": "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
+      "emailInUse": "هذا البريد الإلكتروني مسجل بالفعل. سجّل الدخول أو استخدم بريدًا آخر.",
+      "weakPassword": "كلمة المرور ضعيفة. يرجى اختيار كلمة مرور أقوى.",
+      "invalidEmail": "يرجى إدخال بريد إلكتروني صالح.",
+      "userNotFound": "لم يتم العثور على حساب بهذا البريد الإلكتروني.",
+      "wrongPassword": "كلمة المرور غير صحيحة.",
+      "tooManyRequests": "عدد كبير جدًا من المحاولات الفاشلة. يرجى الانتظار قليلًا.",
+      "userDisabled": "تم تعطيل هذا الحساب. يرجى التواصل مع الدعم.",
+      "operationNotAllowed": "هذه العملية غير مسموح بها.",
+      "invalidCredential": "بيانات تسجيل الدخول غير صحيحة.",
+      "acceptTerms": "يرجى الموافقة على الشروط والأحكام للمتابعة.",
+      "passwordMismatch": "كلمتا المرور غير متطابقتين.",
+      "passwordPolicy": "يجب أن تكون كلمة المرور 12 حرفًا على الأقل وتحتوي على حرف كبير وصغير ورقم ورمز.",
+      "emailRequired": "يرجى إدخال البريد الإلكتروني.",
+      "passwordRequired": "يرجى إدخال كلمة المرور.",
+      "nameRequired": "يرجى إدخال الاسم."
+    }
+  },
+  "languages": {
+    "en": "English",
+    "fr": "Français",
+    "ar": "العربية"
+  },
+  "landing": {
+    "heroTitle": "تتبع المصروفات",
+    "heroSubtitle": "مصمم لشخصين",
+    "heroDescription": "مثالي للأزواج والعائلات والشركاء. تتبع المصروفات المشتركة، وإدارة الميزانيات معاً، والحفاظ على أهدافكم المالية متزامنة.",
+    "startJourney": "ابدأ رحلتك",
+    "quickStats": {
+      "peoplePerPocket": "أشخاص لكل جيب",
+      "transactions": "المعاملات",
+      "realTimeSync": "المزامنة الفورية"
+    },
+    "features": {
+      "title": "مبني للشراكة",
+      "description": "كل ميزة مصممة لجعل إدارة الأموال المشتركة سهلة وشفافة.",
+      "twoPersonFocus": {
+        "title": "التركيز على شخصين",
+        "description": "مصمم خصيصاً للأزواج والشركاء والمتعاونين المقربين. لا توجد إدارة معقدة للمجموعات، فقط تتبع بسيط للمصروفات بين شخصين."
+      },
+      "realTimeSync": {
+        "title": "المزامنة الفورية",
+        "description": "كل معاملة تتزامن فوراً. كلا الشريكين يرى دائماً أحدث رصيد ومصروفات بدون تأخير أو تضارب."
+      },
+      "securePrivate": {
+        "title": "آمن وخاص",
+        "description": "بياناتك المالية مشفرة وآمنة. فقط أنت وشريكك لديكما الوصول إلى معلومات ميزانيتكما المشتركة."
+      }
+    },
+    "cta": {
+      "title": "مستعد لوضع الميزانية معاً؟",
+      "description": "انضم إلى آلاف الأزواج الذين بسطوا مصروفاتهم المشتركة مع بير بدجت.",
+      "createPocket": "أنشئ جيبك الأول"
+    },
+    "pocket": {
+      "familyBudget": "ميزانية العائلة",
+      "sharedPocket": "جيب مشترك",
+      "balance": "الرصيد",
+      "thisMonth": "هذا الشهر",
+      "expenses": "المصروفات"
+    }
+  },
+  "dashboard": {
+    "brand": "بير بدجت",
+    "welcome": "مرحباً",
+    "sharedPocket": "جيب مشترك",
+    "memberCount": "{count, plural, one {# عضو} other {# أعضاء}}",
+    "offlineBanner": "أنت غير متصل. قد تكون البيانات الأخيرة غير محدثة حتى يعود الاتصال.",
+    "degradedBanner": "تواجه التحديثات المباشرة مشكلة. يمكنك المتابعة بينما يعيد PairBudget المحاولة في الخلفية.",
+    "signOutError": "فشل تسجيل الخروج. يرجى المحاولة مرة أخرى.",
+    "loading": {
+      "authenticating": "جاري التحقق...",
+      "budget": "جاري تحميل ميزانيتك...",
+      "verifying": "جاري التحقق من بيانات الدخول...",
+      "settingUp": "جاري تجهيز لوحة التحكم...",
+      "redirecting": "جاري التحويل...",
+      "loginRedirect": "جاري إعادتك إلى صفحة تسجيل الدخول"
+    },
+    "permission": {
+      "deletedTitle": "هذا الجيب لم يعد متاحاً",
+      "deletedBody": "تم حذف هذا الجيب أو أرشفته. اختر جيباً آخر أو أنشئ جيباً جديداً.",
+      "notParticipantTitle": "لم يعد لديك وصول إلى هذا الجيب",
+      "notParticipantBody": "تغيرت عضويتك أو دورك. أدِر الجيوب للمتابعة."
+    },
+    "role": {
+      "provider": "مزود",
+      "spender": "منفق"
+    },
+    "stats": {
+      "currentBalance": "الرصيد الحالي",
+      "totalFunded": "إجمالي التمويل",
+      "totalSpent": "إجمالي المصروف",
+      "availableToSpend": "متاح للإنفاق",
+      "overBudget": "تجاوز الميزانية",
+      "moneyAdded": "المال المضاف للجيب",
+      "moneySpent": "المال المنفق من الجيب"
+    },
+    "quickActions": {
+      "title": "الإجراءات السريعة",
+      "addFunds": "إضافة أموال",
+      "addFundsDesc": "إضافة مال للجيب",
+      "addExpense": "إضافة مصروف",
+      "addExpenseDesc": "تسجيل عملية شراء",
+      "invitePartner": "دعوة شريك",
+      "invitePartnerDesc": "مشاركة رمز الدعوة",
+      "viewReports": "عرض التقارير",
+      "viewReportsDesc": "عرض كل المعاملات",
+      "managePockets": "إدارة الجيوب",
+      "managePocketsDesc": "إنشاء أو إدارة الجيوب",
+      "profile": "الملف الشخصي",
+      "profileDesc": "تعديل الاسم واللغة",
+      "leavePocket": "مغادرة الجيب",
+      "leavePocketDesc": "الخروج من هذا الجيب",
+      "exportData": "تصدير بياناتي",
+      "exportDataDesc": "تنزيل ملفك والمعاملات التي أنشأتها",
+      "exportDataSuccess": "تم تجهيز ملف التصدير.",
+      "exportDataError": "فشل تصدير البيانات.",
+      "deleteAccount": "حذف الحساب",
+      "deleteAccountDesc": "حذف الملف والبيانات"
+    },
+    "recentTransactions": {
+      "title": "المعاملات الأخيرة",
+      "viewAll": "عرض الكل",
+      "noTransactions": "لا توجد معاملات بعد",
+      "noTransactionsDesc": "ابدأ بإضافة أموال أو تسجيل مصروف",
+      "addTransaction": "إضافة معاملة",
+      "unknownUser": "مستخدم غير معروف"
+    },
+    "pocketManagement": {
+      "title": "إدارة الجيب",
+      "description": "تحتاج لمغادرة هذا الجيب؟ يمكنك دائماً إنشاء واحد جديد أو الانضمام لآخر.",
+      "leavePocket": "مغادرة الجيب",
+      "leaveConfirmTitle": "هل تريد مغادرة هذا الجيب؟",
+      "leaveConfirmBody": "ستفقد الوصول إلى هذا الجيب وجميع معاملاته. يمكنك الانضمام لاحقاً عبر رابط دعوة.",
+      "leaveError": "فشل مغادرة الجيب. يرجى المحاولة مرة أخرى."
+    },
+    "members": "أعضاء",
+    "loadingPockets": "جاري تحميل الجيوب...",
+    "noPocketsAvailable": "لا توجد جيوب متاحة",
+    "youAreThe": "أنت",
+    "modals": {
+      "selectPocket": "اختيار الجيب",
+      "switchPocket": "تبديل الجيب",
+      "pocketSelectionMoved": "تم نقل اختيار الجيب إلى صفحة مخصصة"
+    },
+    "invite": {
+      "body": "شارك هذا الرابط مع شريكك ليتمكن من الانضمام إلى الجيب.",
+      "linkLabel": "رابط الدعوة",
+      "copyLink": "نسخ رابط الدعوة",
+      "codeLabel": "رمز الدعوة"
+    },
+    "pocket": {
+      "noPocketSelected": "لم يتم اختيار جيب",
+      "tapToSelect": "اضغط للاختيار أو الإنشاء"
+    }
+  },
+  "transactions": {
+    "title": "جميع المعاملات",
+    "description": "التاريخ الكامل لجميع المعاملات في",
+    "searchPlaceholder": "البحث في المعاملات...",
+    "searchLabel": "البحث في المعاملات",
+    "allTypes": "جميع الأنواع",
+    "allCategories": "جميع الفئات",
+    "fundsOnly": "الأموال فقط",
+    "expensesOnly": "المصروفات فقط",
+    "transaction": "معاملة",
+    "transactions": "معاملات",
+    "noTransactionsFound": "لم يتم العثور على معاملات",
+    "adjustFilters": "جرب تعديل المرشحات لرؤية المزيد من النتائج.",
+    "noTransactionsRecorded": "لم يتم تسجيل أي معاملات بعد.",
+    "clearFilters": "مسح المرشحات",
+    "addFunds": "إضافة أموال",
+    "recordExpense": "تسجيل مصروف",
+    "addExpense": "إضافة مصروف",
+    "addError": "فشل إضافة المعاملة. يرجى المحاولة مرة أخرى.",
+    "descriptionTooLong": "يجب أن يكون الوصف 500 حرف أو أقل.",
+    "fundPlaceholder": "تمويل شهري",
+    "expensePlaceholder": "تسوق البقالة",
+    "selectCategory": "اختر فئة",
+    "fund": "تمويل",
+    "expense": "مصروف",
+    "exportData": "تصدير CSV المصفى",
+    "totalFunds": "إجمالي التمويل",
+    "totalExpenses": "إجمالي المصروف",
+    "netBalance": "الرصيد الصافي",
+    "addedThisMonth": "المضاف هذا الشهر",
+    "spentThisMonth": "المصروف هذا الشهر",
+    "remainingFunds": "الأموال المتبقية",
+    "overspent": "تجاوز الإنفاق",
+    "filterType": "النوع",
+    "filterCategory": "الفئة",
+    "dateFrom": "من",
+    "dateTo": "إلى",
+    "toggleFilters": "تبديل عوامل التصفية",
+    "loadError": "تعذر تحميل المعاملات",
+    "retry": "إعادة المحاولة",
+    "noTransactionsHelp": "ابدأ بإضافة أموال أو تسجيل مصروفات من لوحة التحكم.",
+    "backToDashboard": "العودة إلى لوحة التحكم",
+    "loadingMore": "جاري التحميل...",
+    "loadMore": "تحميل المزيد",
+    "unknownUser": "مستخدم غير معروف",
+    "unknown": "غير معروف",
+    "editTransaction": "تعديل المعاملة",
+    "deleteTransaction": "حذف المعاملة",
+    "editTitle": "تعديل المعاملة",
+    "deleteTitle": "حذف المعاملة",
+    "deleteConfirm": "هل أنت متأكد أنك تريد حذف هذه المعاملة؟",
+    "saveChanges": "حفظ التغييرات",
+    "deleting": "جاري الحذف...",
+    "updating": "جاري التحديث...",
+    "updateSuccess": "تم تحديث المعاملة بنجاح.",
+    "updateError": "فشل تحديث المعاملة.",
+    "deleteSuccess": "تم حذف المعاملة بنجاح.",
+    "deleteError": "فشل حذف المعاملة.",
+    "csv": {
+      "date": "التاريخ",
+      "type": "النوع",
+      "category": "الفئة",
+      "description": "الوصف",
+      "amount": "المبلغ",
+      "user": "المستخدم"
+    }
+  },
+  "mobileNav": {
+    "label": "التنقل السفلي",
+    "home": "الرئيسية",
+    "pockets": "الجيوب",
+    "add": "إضافة",
+    "history": "السجل",
+    "settings": "الإعدادات",
+    "profile": "الملف الشخصي",
+    "addTransaction": "إضافة معاملة",
+    "closeAddMenu": "إغلاق قائمة إضافة معاملة",
+    "addFunds": "إضافة أموال",
+    "addFundsDesc": "إضافة مال إلى الجيب",
+    "addExpense": "إضافة مصروف",
+    "addExpenseDesc": "تسجيل عملية شراء"
+  },
+  "pocket": {
+    "createNew": "إنشاء جيب جديد",
+    "selectPocket": "اختيار جيب",
+    "familyBudget": "ميزانية العائلة",
+    "sharedPocket": "جيب مشترك",
+    "balance": "الرصيد",
+    "thisMonth": "هذا الشهر",
+    "expenses": "المصروفات"
+  },
+  "pocketSetup": {
+    "title": "إعداد جيبك",
+    "subtitle": "أنشئ ميزانية جديدة أو انضم لميزانية موجودة",
+    "firstPocketSubtitle": "أنشئ ميزانية مشتركة جديدة أو انضم إلى جيب شريكك.",
+    "managePockets": "إدارة جيوبك",
+    "myPockets": "جيوبي",
+    "manageCount": "{count, plural, one {# جيب نشط} other {# جيوب نشطة}} - اختر واحداً لفتح لوحة التحكم",
+    "signedInAs": "تم تسجيل الدخول باسم",
+    "stepPocket": "الخطوة 2 من 3 - جيبك",
+    "manageSubtitle": "اعرض وأدر جميع جيوب الميزانية الموجودة لديك",
+    "yourPockets": "جيوبك",
+    "noPocketsYet": "لا توجد جيوب بعد",
+    "noPocketsDesc": "أنشئ جيب الميزانية الأول أو انضم لجيب موجود للبدء.",
+    "deletePocket": "حذف الجيب",
+    "deletePocketConfirm": "هل أنت متأكد من أنك تريد حذف هذا الجيب؟",
+    "deletePocketWarning": "هذا الإجراء لا يمكن التراجع عنه. جميع المعاملات والبيانات في هذا الجيب ستحذف نهائياً.",
+    "deleteConfirmText": "اكتب 'DELETE' للتأكيد",
+    "deleteSuccess": "تم حذف الجيب بنجاح",
+    "deleteError": "فشل في حذف الجيب",
+    "deletePocketNamed": "حذف {name}",
+    "unauthorized": "غير مخول لحذف هذا الجيب",
+    "backToDashboard": "العودة للوحة التحكم",
+    "createNew": "إنشاء جديد",
+    "createNewPocket": "إنشاء جيب جديد",
+    "newPocket": "جيب جديد",
+    "selectPocket": "اختيار جيب",
+    "createPocket": "إنشاء الجيب",
+    "createError": "فشل إنشاء الجيب",
+    "joinExisting": "الانضمام لموجود",
+    "joinPocket": "الانضمام إلى الجيب",
+    "joinError": "تعذر الانضمام إلى الجيب الآن.",
+    "inviteCode": "رمز الدعوة",
+    "inviteCodeInvalid": "يجب أن يتكون رمز الدعوة من 6 أحرف أو أرقام.",
+    "enterInviteCode": "أدخل رمز الدعوة الذي تم مشاركته معك",
+    "pocketName": "اسم الجيب",
+    "pocketNamePlaceholder": "مثال: ميزانية العائلة، صندوق السفر",
+    "nameMin": "يجب أن يكون اسم الجيب {min} أحرف على الأقل.",
+    "nameMax": "يجب أن يكون اسم الجيب {max} حرفاً أو أقل.",
+    "yourRole": "دورك",
+    "balance": "الرصيد",
+    "memberCount": "{count, plural, one {# عضو} other {# أعضاء}}",
+    "openDashboard": "فتح لوحة التحكم",
+    "status": {
+      "active": "نشط",
+      "overdrawn": "مكشوف"
+    },
+    "roles": {
+      "provider": {
+        "name": "مزود",
+        "desc": "يمول الجيب ويدير الميزانية"
+      },
+      "spender": {
+        "name": "منفق",
+        "desc": "يسجل المشتريات والمصروفات"
+      }
+    }
+  },
+  "joinInvite": {
+    "invalidTitle": "رابط الدعوة غير صالح",
+    "invalidBody": "رابط الدعوة غير صالح أو انتهت صلاحيته. اطلب من شريكك إرسال رابط جديد.",
+    "goDashboard": "الذهاب إلى لوحة التحكم",
+    "kicker": "الانضمام إلى جيب",
+    "title": "تمت دعوتك!",
+    "body": "انضم إلى الجيب المشترك باستخدام الرمز <code></code> واختر دورك.",
+    "yourRole": "دورك",
+    "joinPocket": "الانضمام إلى الجيب",
+    "joinError": "تعذر الانضمام إلى الجيب الآن."
+  },
+  "legal": {
+    "terms": {
+      "title": "شروط الخدمة",
+      "lastUpdated": "آخر تحديث: 20 فبراير 2026",
+      "intro": "باستخدام PairBudget فإنك توافق على هذه الشروط.",
+      "acceptableUseTitle": "الاستخدام المقبول",
+      "acceptableUseBody": "يجب استخدام الخدمة بشكل قانوني وعدم محاولة إساءة استخدامها أو تعطيلها.",
+      "dataRetentionTitle": "الاحتفاظ بالبيانات",
+      "dataRetentionBody": "يتم الاحتفاظ ببيانات الحساب والجيب حتى يقوم المستخدم بالحذف أو عبر مهام التنظيف. قد يتم الاحتفاظ بسجلات التدقيق لأغراض أمنية.",
+      "liabilityTitle": "المسؤولية",
+      "liabilityBody": "يتم تقديم PairBudget كما هو بدون ضمانات. نحن غير مسؤولين عن الخسائر غير المباشرة أو التبعية.",
+      "contactTitle": "التواصل",
+      "contactBody": "للطلبات القانونية، تواصل مع الدعم عبر قنوات المشروع."
+    },
+    "privacy": {
+      "title": "سياسة الخصوصية",
+      "lastUpdated": "آخر تحديث: 20 فبراير 2026",
+      "intro": "توضح هذه السياسة كيفية تعامل PairBudget مع البيانات الشخصية.",
+      "dataCollectedTitle": "البيانات التي نجمعها",
+      "dataCollectedBody": "نخزن بيانات الملف الشخصي وعضوية الجيوب والمعاملات والتشخيصات التقنية اللازمة لتشغيل التطبيق.",
+      "firebaseTitle": "المعالجة عبر Firebase",
+      "firebaseBody": "المصادقة وFirestore وStorage تعمل عبر Firebase. تتم معالجة البيانات وفق شروط Firebase وضوابطها الأمنية.",
+      "cookiesTitle": "الكوكيز والتخزين المحلي",
+      "cookiesBody": "يستخدم التطبيق التخزين المحلي/بيانات الجلسة لحالة تسجيل الدخول والتفضيلات واستقرار التطبيق.",
+      "rightsTitle": "حقوقك",
+      "rightsBody": "يمكنك تصدير بياناتك وحذف بيانات الحساب من إعدادات التطبيق."
+    }
+  },
+  "profile": {
+    "title": "الملف الشخصي",
+    "displayName": "الاسم المعروض",
+    "namePlaceholder": "اسمك الكامل",
+    "saveNameBtn": "حفظ الاسم",
+    "language": "اللغة",
+    "saveLanguageBtn": "حفظ اللغة",
+    "successName": "تم تحديث الاسم",
+    "successLanguage": "تم تحديث اللغة",
+    "errorName": "فشل تحديث الاسم",
+    "errorLanguage": "فشل تحديث اللغة",
+    "deleteAccount": "حذف الحساب",
+    "deleteAccountDesc": "حذف ملفك وبياناتك نهائياً",
+    "deleteWarning": "سيؤدي هذا إلى حذف ملفك ومعاملاتك وعضوياتك في الجيوب.",
+    "cannotUndo": "لا يمكن التراجع عن هذا الإجراء.",
+    "deleteConfirmLabel": "اكتب DELETE للتأكيد",
+    "deleteError": "فشل حذف الحساب.",
+    "back": "العودة إلى لوحة التحكم",
+    "nameMinLength": "يجب أن يتكون الاسم من حرفين على الأقل",
+    "nameMaxLength": "يجب ألا يتجاوز الاسم 40 حرفاً"
+  },
+  "errors": {
+    "unexpected": "حدث خطأ غير متوقع.",
+    "network": "تم اكتشاف مشكلة في الشبكة. يرجى التحقق من الاتصال.",
+    "permission": "ليست لديك صلاحية لتنفيذ هذا الإجراء.",
+    "tooManyRequests": "عدد كبير جداً من الطلبات. يرجى الانتظار ثم المحاولة مرة أخرى.",
+    "tryAgain": "يرجى المحاولة مرة أخرى."
+  }
+} 
