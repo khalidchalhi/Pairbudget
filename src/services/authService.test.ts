@@ -7,7 +7,14 @@ const mockUpdateProfile = vi.fn();
 
 const mockSetDoc = vi.fn();
 const mockGetDoc = vi.fn();
+const mockGetDocs = vi.fn();
 const mockDoc = vi.fn((_db: unknown, collection: string, id: string) => ({ collection, id }));
+const mockCollection = vi.fn((_db: unknown, collection: string) => ({ collection }));
+const mockQuery = vi.fn(() => ({}));
+const mockWhere = vi.fn((field: string, operator: string, value: unknown) => ({ field, operator, value }));
+const mockAuth = {
+  currentUser: null as null | { uid: string; displayName?: string | null },
+};
 
 vi.mock('firebase/auth', () => ({
   createUserWithEmailAndPassword: mockCreateUserWithEmailAndPassword,
@@ -20,10 +27,10 @@ vi.mock('firebase/firestore', () => ({
   doc: mockDoc,
   setDoc: mockSetDoc,
   getDoc: mockGetDoc,
-  getDocs: vi.fn(),
-  collection: vi.fn(),
-  query: vi.fn(),
-  where: vi.fn(),
+  getDocs: mockGetDocs,
+  collection: mockCollection,
+  query: mockQuery,
+  where: mockWhere,
   deleteDoc: vi.fn(),
   setDocRef: vi.fn(),
   updateDoc: vi.fn(),
@@ -32,7 +39,7 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 vi.mock('@/lib/firebase', () => ({
-  auth: {},
+  auth: mockAuth,
   db: {},
 }));
 
@@ -48,10 +55,15 @@ vi.mock('@/lib/logger', () => ({
   },
 }));
 
+vi.mock('@/lib/audit', () => ({
+  writeAuditLog: vi.fn(),
+}));
+
 describe('authService', () => {
   beforeEach(() => {
     vi.resetModules();
     vi.clearAllMocks();
+    mockAuth.currentUser = null;
   });
 
   it('signIn returns firebase user', async () => {
@@ -103,6 +115,51 @@ describe('authService', () => {
 
     expect(result.user).toEqual(firebaseUser);
     expect(result.userProfile.name).toBe('Test User');
-    expect(mockSetDoc).toHaveBeenCalled();
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      { collection: 'users', id: 'u1' },
+      expect.objectContaining({ email: 'test@example.com', name: 'Test User' })
+    );
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      { collection: 'publicUsers', id: 'u1' },
+      { uid: 'u1', name: 'Test User' }
+    );
+  });
+
+  it('getUserProfilesBatch reads public display profiles only', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ uid: 'u1', name: 'Public Name' }),
+    });
+
+    const { getUserProfilesBatch } = await import('@/services/authService');
+    const profiles = await getUserProfilesBatch(['u1']);
+
+    expect(mockGetDoc).toHaveBeenCalledWith({ collection: 'publicUsers', id: 'u1' });
+    expect(mockCollection).not.toHaveBeenCalledWith({}, 'publicUsers');
+    expect(mockWhere).not.toHaveBeenCalledWith('uid', 'in', ['u1']);
+    expect(profiles.u1).toEqual({ uid: 'u1', name: 'Public Name' });
+  });
+
+  it('getUserProfilesBatch backfills the current user when public profile is missing', async () => {
+    mockAuth.currentUser = { uid: 'u1', displayName: 'Auth Name' };
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => false,
+    });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      data: () => ({ uid: 'u1', name: 'Private Name' }),
+    });
+
+    const { getUserProfilesBatch } = await import('@/services/authService');
+    const profiles = await getUserProfilesBatch(['u1']);
+
+    expect(profiles.u1).toEqual({ uid: 'u1', name: 'Private Name' });
+    expect(mockGetDoc).toHaveBeenCalledWith({ collection: 'publicUsers', id: 'u1' });
+    expect(mockGetDoc).toHaveBeenCalledWith({ collection: 'users', id: 'u1' });
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      { collection: 'publicUsers', id: 'u1' },
+      { uid: 'u1', name: 'Private Name' },
+      { merge: true }
+    );
   });
 });

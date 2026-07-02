@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, X } from 'lucide-react';
+import { Plus, PocketCardIcon, X } from '@/components/icons';
+import { useTranslations } from 'next-intl';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import RoleSelector from '@/components/pocket-setup/RoleSelector';
 import { UserRole } from '@/types';
@@ -17,14 +18,16 @@ const NAME_MIN = 3;
 const NAME_MAX = 50;
 
 const CreatePocketForm: React.FC<CreatePocketFormProps> = ({ onSubmit, isSubmitting, error, onCancel }) => {
+  const t = useTranslations('pocketSetup');
+  const tCommon = useTranslations('common');
   const [name, setName] = useState('');
   const [role, setRole] = useState<UserRole>('provider');
   const [nameError, setNameError] = useState('');
 
   const validate = (v: string) => {
-    const t = v.trim();
-    if (t.length < NAME_MIN) return `Pocket name must be at least ${NAME_MIN} characters.`;
-    if (t.length > NAME_MAX) return `Pocket name must be ${NAME_MAX} characters or fewer.`;
+    const trimmed = v.trim();
+    if (trimmed.length < NAME_MIN) return t('nameMin', { min: NAME_MIN });
+    if (trimmed.length > NAME_MAX) return t('nameMax', { max: NAME_MAX });
     return '';
   };
 
@@ -40,8 +43,8 @@ const CreatePocketForm: React.FC<CreatePocketFormProps> = ({ onSubmit, isSubmitt
     <div>
       {onCancel && (
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <h3 className="t-head" style={{ fontSize: '1.1rem' }}>Create New Pocket</h3>
-          <button type="button" onClick={onCancel} className="modal-close" aria-label="Close">
+          <h3 className="t-head" style={{ fontSize: '1.1rem' }}>{t('createNewPocket')}</h3>
+          <button type="button" onClick={onCancel} className="modal-close" aria-label={tCommon('close')}>
             <X size={16} />
           </button>
         </div>
@@ -51,15 +54,15 @@ const CreatePocketForm: React.FC<CreatePocketFormProps> = ({ onSubmit, isSubmitt
 
       <form onSubmit={handleSubmit}>
         <div className="field">
-          <label htmlFor="pocket-name" className="field-label">Pocket Name</label>
+          <label htmlFor="pocket-name" className="field-label">{t('pocketName')}</label>
           <div className="input-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2" /><path d="M1 10h22" /></svg>
+            <PocketCardIcon />
             <input
               id="pocket-name"
               type="text"
               value={name}
               onChange={(e) => { setName(e.target.value); setNameError(validate(e.target.value)); }}
-              placeholder="e.g. Family Budget, Trip Fund…"
+              placeholder={t('pocketNamePlaceholder')}
               maxLength={NAME_MAX}
               required
               className="input-base with-icon"
@@ -68,14 +71,14 @@ const CreatePocketForm: React.FC<CreatePocketFormProps> = ({ onSubmit, isSubmitt
           {nameError && <p style={{ marginTop: '.4rem', fontSize: '.75rem', color: 'var(--red)' }}>{nameError}</p>}
         </div>
 
-        <span className="field-label" style={{ display: 'block', marginBottom: '.65rem' }}>Your Role</span>
+        <span className="field-label" style={{ display: 'block', marginBottom: '.65rem' }}>{t('yourRole')}</span>
         <RoleSelector value={role} onChange={setRole} />
 
         <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
           {isSubmitting ? <LoadingSpinner size="sm" /> : (
             <>
               <Plus size={15} />
-              <span>Create Pocket</span>
+              <span>{t('createPocket')}</span>
             </>
           )}
         </button>

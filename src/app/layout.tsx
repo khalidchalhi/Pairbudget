@@ -26,10 +26,22 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body>
+    <html lang="en" dir="ltr" suppressHydrationWarning>
+      <body data-locale="en" suppressHydrationWarning>
         {/* Suppress Firebase SDK's undefined promise rejections before any JS loads */}
-        <script dangerouslySetInnerHTML={{ __html: `window.addEventListener('unhandledrejection',function(e){if(e.reason===undefined||e.reason===null){e.preventDefault();e.stopImmediatePropagation();}},true);` }} />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function(){
+                var locale=(location.pathname.match(/^\\/(ar|fr|en)(?:\\/|$)/)||[])[1]||'en';
+                document.documentElement.lang=locale;
+                document.documentElement.dir=locale==='ar'?'rtl':'ltr';
+                document.body&&document.body.setAttribute('data-locale',locale);
+              })();
+              window.addEventListener('unhandledrejection',function(e){if(e.reason===undefined||e.reason===null){e.preventDefault();e.stopImmediatePropagation();}},true);
+            `,
+          }}
+        />
         <FirebaseErrorBoundary>
           <main>{children}</main>
           <AppToaster />

@@ -27,14 +27,14 @@ import { useLoadUserNames } from '@/hooks/useLoadUserNames';
 import { toast } from 'sonner';
 import MobilePocketSheet from '@/components/ui/MobilePocketSheet';
 import {
-  Activity, ArrowRight, DollarSign, Receipt, TrendingUp,
-} from 'lucide-react';
+  Activity, ArrowRight, DollarSign, PocketCardIcon, Receipt, TrendingUp,
+} from '@/components/icons';
 
-const WalletIcon = () => (
-  <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" /><path d="M1 10h22" /></svg>
-);
+interface DashboardProps {
+  degradedMessage?: string | null;
+}
 
-const Dashboard: React.FC = () => {
+const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
   const router = useRouter();
   const locale = useLocale();
   const tDashboard = useTranslations('dashboard');
@@ -84,11 +84,31 @@ const Dashboard: React.FC = () => {
   const [deleteTransactionLoading, setDeleteTransactionLoading] = useState(false);
   const [exportDataLoading, setExportDataLoading] = useState(false);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
 
-  // Stats
-  const totalFunds = transactions.filter(t => t.type === 'fund').reduce((s, t) => s + t.amount, 0);
-  const totalExpenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-  const currentBalance = totalFunds - totalExpenses;
+  useEffect(() => {
+    const updateOnlineState = () => setIsOffline(typeof navigator !== 'undefined' && !navigator.onLine);
+    updateOnlineState();
+    window.addEventListener('online', updateOnlineState);
+    window.addEventListener('offline', updateOnlineState);
+    return () => {
+      window.removeEventListener('online', updateOnlineState);
+      window.removeEventListener('offline', updateOnlineState);
+    };
+  }, []);
+
+  // Stats come from pocket aggregates. The transaction subscription is intentionally
+  // bounded for the recent list, so deriving totals from it undercounts older rows.
+  const transactionFunds = transactions.filter(t => t.type === 'fund').reduce((s, t) => s + t.amount, 0);
+  const transactionExpenses = transactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const hasPocketAggregates = Boolean(currentPocket) && (
+    currentPocket?.balance !== 0 ||
+    currentPocket?.totalFunded !== 0 ||
+    currentPocket?.totalSpent !== 0
+  );
+  const totalFunds = hasPocketAggregates ? currentPocket?.totalFunded ?? 0 : transactionFunds;
+  const totalExpenses = hasPocketAggregates ? currentPocket?.totalSpent ?? 0 : transactionExpenses;
+  const currentBalance = hasPocketAggregates ? currentPocket?.balance ?? 0 : totalFunds - totalExpenses;
   const recentTransactions = transactions.slice(0, 6);
   const { userNames } = useLoadUserNames(recentTransactions.map(t => t.userId));
 
@@ -104,25 +124,25 @@ const Dashboard: React.FC = () => {
     return transaction.userId === user.uid || role === 'provider';
   }, [currentPocket, user]);
 
-  const handleTransactionSubmit = useCallback(async (data: { type: 'fund' | 'expense'; category: string; description: string; amount: string }) => {
+  const handleTransactionSubmit = useCallback(async (data: { type: 'fund' | 'expense'; category: string; description: string; amount: string; clientMutationId: string }) => {
     if (!user || !currentPocket) return;
     const amount = parseFloat(data.amount);
     if (!amount || amount <= 0) return;
     if (data.description.trim().length > 500) {
-      toast.error('Description must be 500 characters or less.');
+      toast.error(tTransactions('descriptionTooLong'));
       return;
     }
     setTransactionLoading(true);
     try {
-      await addTransaction(currentPocket.id, user.uid, data.type, data.category, data.description, amount);
+      await addTransaction(currentPocket.id, user.uid, data.type, data.category, data.description, amount, data.clientMutationId);
       setShowTransactionForm(false);
     } catch (err) {
       logger.error('Error adding transaction', { error: err, context: { pocketId: currentPocket.id } });
-      toast.error('Failed to add transaction. Please try again.');
+      toast.error(tTransactions('addError'));
     } finally {
       setTransactionLoading(false);
     }
-  }, [currentPocket, user]);
+  }, [currentPocket, tTransactions, user]);
 
   const handleEditTransactionSubmit = useCallback(async (data: { type: 'fund' | 'expense'; category: string; description: string; amount: string }) => {
     if (!user || !selectedTransaction) return;
@@ -133,7 +153,7 @@ const Dashboard: React.FC = () => {
       return;
     }
     if (description.length > 500) {
-      toast.error('Description must be 500 characters or less.');
+      toast.error(tTransactions('descriptionTooLong'));
       return;
     }
     setEditTransactionLoading(true);
@@ -183,11 +203,11 @@ const Dashboard: React.FC = () => {
       setShowLeavePocketModal(false);
     } catch (err) {
       logger.error('Error leaving pocket', { error: err, context: { pocketId: currentPocket.id } });
-      toast.error('Failed to leave pocket. Please try again.');
+      toast.error(tDashboard('pocketManagement.leaveError'));
     } finally {
       setLeavePocketLoading(false);
     }
-  }, [clearPocketData, currentPocket, setUserProfile, user, userProfile]);
+  }, [clearPocketData, currentPocket, setUserProfile, tDashboard, user, userProfile]);
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -195,9 +215,9 @@ const Dashboard: React.FC = () => {
       router.push(`/${locale}`);
     } catch (err) {
       logger.error('Error signing out', { error: err });
-      toast.error('Failed to sign out. Please try again.');
+      toast.error(tDashboard('signOutError'));
     }
-  }, [locale, router]);
+  }, [locale, router, tDashboard]);
 
   const handleExportData = useCallback(async () => {
     if (!user) return;
@@ -249,6 +269,44 @@ const Dashboard: React.FC = () => {
   if (!user || !userProfile || !currentPocket) return null;
 
   const userName = user.displayName || user.email?.split('@')[0] || '';
+  const isCurrentParticipant = currentPocket.participants.includes(user.uid);
+  const permissionTitle = currentPocket.deleted
+    ? tDashboard('permission.deletedTitle')
+    : tDashboard('permission.notParticipantTitle');
+  const permissionBody = currentPocket.deleted
+    ? tDashboard('permission.deletedBody')
+    : tDashboard('permission.notParticipantBody');
+
+  if (currentPocket.deleted || !isCurrentParticipant || !userRole) {
+    return (
+      <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
+        <div className="lg:hidden">
+          <MobileHeader currentPocket={currentPocket} userProfile={userProfile} onPocketSelect={() => setShowMobilePocketSheet(true)} />
+        </div>
+        <div className="hidden lg:block">
+          <DesktopHeader
+            currentPocket={currentPocket}
+            userRole={userRole}
+            userProfile={userProfile}
+            userName={userName}
+            onInvite={() => undefined}
+            onProfile={() => router.push(`/${locale}/profile`)}
+            onSignOut={handleSignOut}
+            onPocketSwitcher={() => router.push(`/${locale}/pocket-setup`)}
+          />
+        </div>
+        <main className="dmain" style={{ maxWidth: 720, width: '100%', margin: '0 auto', justifyContent: 'center' }}>
+          <div className="card card-padded" style={{ textAlign: 'center' }}>
+            <h1 className="t-head" style={{ fontSize: '1.2rem', marginBottom: '.5rem' }}>{permissionTitle}</h1>
+            <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '1rem' }}>{permissionBody}</p>
+            <button type="button" className="btn btn-primary" onClick={() => router.push(`/${locale}/pocket-setup`)}>
+              {tDashboard('quickActions.managePockets')}
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
@@ -288,13 +346,19 @@ const Dashboard: React.FC = () => {
 
         {/* Main */}
         <div className="dmain">
+          {(isOffline || degradedMessage) && (
+            <div className="alert alert-warning" role="status" aria-live="polite">
+              {isOffline ? tDashboard('offlineBanner') : degradedMessage}
+            </div>
+          )}
+
           {/* Pocket hero */}
           <div className="pocket-hero">
-            <div className="ph-ico"><WalletIcon /></div>
+            <div className="ph-ico"><PocketCardIcon /></div>
             <div>
               <div className="ph-name">{currentPocket.name}</div>
               <div className="ph-sub">
-                Shared Pocket · {userRole === 'provider' ? tDashboard('role.provider') : tDashboard('role.spender')} · {Object.keys(currentPocket.roles).length} {tDashboard('members')}
+                {tDashboard('sharedPocket')} · {userRole === 'provider' ? tDashboard('role.provider') : tDashboard('role.spender')} · {tDashboard('memberCount', { count: Object.keys(currentPocket.roles).length })}
               </div>
             </div>
             <div className="ph-spacer" />

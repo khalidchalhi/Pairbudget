@@ -9,6 +9,7 @@ import { usePocketStore } from '@/store/pocketStore';
 import { deleteTransaction, fetchTransactionsPage, updateTransaction } from '@/services/pocketService';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { logger } from '@/lib/logger';
+import { APP_LIMITS } from '@/constants/config';
 import { EXPENSE_CATEGORIES, Transaction } from '@/types';
 import StatCard from '@/components/ui/StatCard';
 import TransactionCard from '@/components/ui/TransactionCard';
@@ -18,7 +19,7 @@ import DeleteTransactionModal from '@/components/dashboard/DeleteTransactionModa
 import { toast } from 'sonner';
 import {
   Activity, ArrowLeft, DollarSign, Download, Filter, Receipt, Search, TrendingUp, X,
-} from 'lucide-react';
+} from '@/components/icons';
 import { useLoadUserNames } from '@/hooks/useLoadUserNames';
 
 interface TransactionWithUser extends Transaction {
@@ -41,7 +42,10 @@ export default function AllTransactionsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'fund' | 'expense'>('all');
   const [filterCategory, setFilterCategory] = useState<string>('all');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -73,8 +77,21 @@ export default function AllTransactionsPage() {
   const loadTransactions = async (reset = false) => {
     if (!currentPocket) return;
     if (reset) setLoading(true); else setIsLoadingMore(true);
+    setLoadError(null);
     try {
-      const result = await fetchTransactionsPage(currentPocket.id, 20, reset ? undefined : pageCursor ?? undefined);
+      const fromDate = dateFrom ? new Date(`${dateFrom}T00:00:00.000`) : undefined;
+      const toDate = dateTo ? new Date(`${dateTo}T23:59:59.999`) : undefined;
+      const result = await fetchTransactionsPage(
+        currentPocket.id,
+        {
+          pageSize: APP_LIMITS.transactionPageSize,
+          type: filterType,
+          category: filterCategory,
+          dateFrom: fromDate,
+          dateTo: toDate,
+        },
+        reset ? undefined : pageCursor ?? undefined
+      );
       setTransactions(prev => {
         const base = reset ? [] : prev;
         const ids = new Set(base.map(t => t.id));
@@ -86,6 +103,9 @@ export default function AllTransactionsPage() {
       setHasMore(result.hasMore);
     } catch (error) {
       logger.error('Error loading transactions', { error, context: { pocketId: currentPocket?.id } });
+      const message = error instanceof Error ? error.message : t('loadError');
+      setLoadError(message);
+      toast.error(message);
     } finally {
       if (reset) setLoading(false); else setIsLoadingMore(false);
     }
@@ -98,7 +118,7 @@ export default function AllTransactionsPage() {
     setHasMore(true);
     loadTransactions(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPocket?.id]);
+  }, [currentPocket?.id, filterType, filterCategory, dateFrom, dateTo]);
 
   const totalFunds = transactionsWithUsers.filter(t => t.type === 'fund').reduce((s, t) => s + t.amount, 0);
   const totalExpenses = transactionsWithUsers.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
@@ -115,12 +135,18 @@ export default function AllTransactionsPage() {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${currentPocket?.name || 'transactions'}-${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `${currentPocket?.name || 'transactions'}-filtered-transactions-${new Date().toISOString().split('T')[0]}.csv`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     window.URL.revokeObjectURL(url);
   };
 
-  const clearFilters = () => { setSearchTerm(''); setFilterType('all'); setFilterCategory('all'); };
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterType('all');
+    setFilterCategory('all');
+    setDateFrom('');
+    setDateTo('');
+  };
 
   const canManageTransaction = (tx: Transaction) => {
     if (!user || !currentPocket) return false;
@@ -189,7 +215,7 @@ export default function AllTransactionsPage() {
     );
   }
 
-  const hasFilters = searchTerm || filterType !== 'all' || filterCategory !== 'all';
+  const hasFilters = searchTerm || filterType !== 'all' || filterCategory !== 'all' || dateFrom || dateTo;
 
   return (
     <div className="min-h-screen" style={{ background: 'var(--bg)' }}>
@@ -271,7 +297,7 @@ export default function AllTransactionsPage() {
           </div>
 
           {showFilters && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '.85rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '.85rem' }}>
               <div className="field" style={{ marginBottom: 0 }}>
                 <label htmlFor="filter-type" className="field-label">{t('filterType')}</label>
                 <select
@@ -295,6 +321,26 @@ export default function AllTransactionsPage() {
                   {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="filter-date-from" className="field-label">{t('dateFrom')}</label>
+                <input
+                  id="filter-date-from"
+                  type="date"
+                  value={dateFrom}
+                  onChange={(e) => setDateFrom(e.target.value)}
+                  className="input-base"
+                />
+              </div>
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label htmlFor="filter-date-to" className="field-label">{t('dateTo')}</label>
+                <input
+                  id="filter-date-to"
+                  type="date"
+                  value={dateTo}
+                  onChange={(e) => setDateTo(e.target.value)}
+                  className="input-base"
+                />
+              </div>
             </div>
           )}
 
@@ -312,7 +358,15 @@ export default function AllTransactionsPage() {
 
         {/* Transactions list */}
         <div className="tx-card">
-          {loading ? (
+          {loadError && !loading ? (
+            <div style={{ padding: '2rem 1.5rem', textAlign: 'center' }}>
+              <h3 className="t-head" style={{ fontSize: '1rem', marginBottom: '.4rem' }}>{t('loadError')}</h3>
+              <p style={{ fontSize: '.875rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>{loadError}</p>
+              <button type="button" onClick={() => loadTransactions(true)} className="btn btn-primary">
+                {t('retry')}
+              </button>
+            </div>
+          ) : loading ? (
             <div style={{ padding: '3rem 1.5rem' }}>
               <LoadingSpinner size="lg" text={tCommon('loading')} />
             </div>

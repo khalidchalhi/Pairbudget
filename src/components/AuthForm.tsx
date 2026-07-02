@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { signIn, signUp } from '@/services/authService';
 import { clearAuthCache } from '@/lib/utils';
-import { ChevronLeft, Eye, EyeOff, Globe, Lock, Mail, User } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff, Globe, Lock, Mail, PairBudgetMark, User } from '@/components/icons';
 import LoadingSpinner from './LoadingSpinner';
 import WaitingOverlay from './ui/WaitingOverlay';
 import { logger } from '@/lib/logger';
@@ -121,9 +121,7 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
         </button>
         <div className="sl-content">
           <div className="sl-logo">
-            <div className="sl-mark">
-              <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>
-            </div>
+            <div className="sl-mark"><PairBudgetMark /></div>
             <span className="sl-brand">PairBudget</span>
           </div>
           <h1 className="sl-headline">Your money.<br /><em>Together.</em></h1>

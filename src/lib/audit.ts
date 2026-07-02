@@ -1,5 +1,5 @@
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
-import { db } from '@/lib/firebase';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '@/lib/firebase';
 import { logger } from '@/lib/logger';
 
 export type AuditAction =
@@ -17,21 +17,16 @@ interface AuditLogInput {
   metadata?: Record<string, unknown>;
 }
 
+const writeAuditLogCallable = httpsCallable<AuditLogInput, { ok: boolean }>(functions, 'writeAuditLog');
+
 /**
- * Writes an audit event to Firestore.
- * Client apps cannot reliably determine public IP, so `ip` may be null.
+ * Requests a trusted callable function to write an audit event.
  */
 export const writeAuditLog = async (entry: AuditLogInput): Promise<void> => {
   try {
-    await addDoc(collection(db, 'audit-logs'), {
-      actorUid: entry.actorUid,
-      action: entry.action,
-      targetId: entry.targetId ?? null,
-      targetType: entry.targetType ?? null,
+    await writeAuditLogCallable({
+      ...entry,
       metadata: entry.metadata ?? {},
-      ip: null,
-      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : null,
-      createdAt: serverTimestamp(),
     });
   } catch (error) {
     logger.warn('Failed to write audit log entry', {

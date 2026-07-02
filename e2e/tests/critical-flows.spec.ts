@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { byTextButton, goToLocale, openAuthSignup } from '../utils/app';
 
 test.describe('critical flows', () => {

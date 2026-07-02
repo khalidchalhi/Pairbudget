@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { CreditCard, Wallet } from 'lucide-react';
+import { CreditCard, Wallet } from '@/components/icons';
+import { useTranslations } from 'next-intl';
 import { UserRole } from '@/types';
 
 interface RoleSelectorProps {
@@ -10,9 +11,10 @@ interface RoleSelectorProps {
 }
 
 const RoleSelector: React.FC<RoleSelectorProps> = ({ value, onChange }) => {
+  const t = useTranslations('pocketSetup.roles');
   const roles: { id: UserRole; name: string; desc: string; icon: React.ReactNode }[] = [
-    { id: 'provider', name: 'Provider', desc: 'Fund the pocket and manage the budget', icon: <CreditCard /> },
-    { id: 'spender',  name: 'Spender',  desc: 'Log purchases and record expenses',     icon: <Wallet /> },
+    { id: 'provider', name: t('provider.name'), desc: t('provider.desc'), icon: <CreditCard /> },
+    { id: 'spender',  name: t('spender.name'),  desc: t('spender.desc'),  icon: <Wallet /> },
   ];
 
   return (
@@ -23,6 +25,7 @@ const RoleSelector: React.FC<RoleSelectorProps> = ({ value, onChange }) => {
           key={role.id}
           onClick={() => onChange(role.id)}
           className={`role-opt ${value === role.id ? 'sel' : ''}`}
+          aria-pressed={value === role.id}
         >
           <div className="ro-ico">{role.icon}</div>
           <div>

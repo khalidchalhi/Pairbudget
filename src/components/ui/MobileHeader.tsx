@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChevronDown, LogOut, Share2 } from 'lucide-react';
+import { ChevronDown, LogOut, PocketCardIcon, Share2 } from '@/components/icons';
 import { formatCurrency } from '@/lib/utils';
 import { Pocket, User } from '@/types';
 import { signOut } from '@/services/authService';
@@ -15,12 +15,9 @@ interface MobileHeaderProps {
   onInvite?: () => void;
 }
 
-const WalletIcon = () => (
-  <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" /><path d="M1 10h22" /></svg>
-);
-
 const MobileHeader: React.FC<MobileHeaderProps> = ({ currentPocket, userProfile, onPocketSelect, onInvite }) => {
   const tDashboard = useTranslations('dashboard');
+  const tCommon = useTranslations('common');
   const router = useRouter();
   const locale = useLocale();
   const userRole = currentPocket?.roles[userProfile?.uid || ''] || '';
@@ -30,7 +27,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ currentPocket, userProfile,
       {currentPocket ? (
         <button type="button" className="pocket-sel" onClick={onPocketSelect} style={{ flex: 1, minWidth: 0 }}>
           <div style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--primary-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2"><rect x="1" y="4" width="22" height="16" rx="2" /><path d="M1 10h22" /></svg>
+            <PocketCardIcon size={14} color="var(--primary)" />
           </div>
           <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
             <div style={{ fontFamily: 'var(--f-body)', fontSize: '.875rem', fontWeight: 700, color: 'var(--text)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -44,7 +41,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ currentPocket, userProfile,
         </button>
       ) : (
         <button type="button" className="pocket-sel" onClick={onPocketSelect} style={{ flex: 1 }}>
-          <WalletIcon />
+          <PocketCardIcon />
           <div style={{ flex: 1, textAlign: 'left' }}>
             <div style={{ fontWeight: 600, color: 'var(--text)' }}>{tDashboard('pocket.noPocketSelected')}</div>
           </div>
@@ -55,7 +52,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ currentPocket, userProfile,
           type="button"
           onClick={onInvite}
           className="btn btn-icon btn-ghost"
-          aria-label="Invite partner"
+          aria-label={tDashboard('quickActions.invitePartner')}
         >
           <Share2 size={15} />
         </button>
@@ -64,7 +61,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({ currentPocket, userProfile,
         type="button"
         onClick={async () => { try { await signOut(); router.push(`/${locale}`); } catch { /* ignore */ } }}
         className="btn btn-icon btn-ghost"
-        aria-label="Sign out"
+        aria-label={tCommon('signOut')}
       >
         <LogOut size={15} />
       </button>

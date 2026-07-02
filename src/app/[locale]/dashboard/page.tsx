@@ -6,7 +6,7 @@ import nextDynamic from 'next/dynamic';
 // Force dynamic rendering
 export const dynamic = 'force-dynamic';
 import { useRouter } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { usePocketStore } from '@/store/pocketStore';
 import { cleanupAllSubscriptions, subscribeToPocket, subscribeToTransactions } from '@/services/pocketService';
@@ -23,8 +23,10 @@ export default function DashboardPage() {
   const { currentPocket, setCurrentPocket, setTransactions, clearPocketData } = usePocketStore();
 
   const [initialLoadComplete, setInitialLoadComplete] = useState(false);
+  const [degradedMessage, setDegradedMessage] = useState<string | null>(null);
   const router = useRouter();
   const locale = useLocale();
+  const tDashboard = useTranslations('dashboard');
   
   // Use refs to track cleanup functions and prevent race conditions
   const unsubscribeRefs = useRef<{
@@ -123,17 +125,19 @@ export default function DashboardPage() {
           
           setCurrentPocket(pocket);
           setInitialLoadComplete(true);
+          setDegradedMessage(null);
           
           if (!pocket) {
             setTransactions([]);
           }
-        });
+        }, () => setDegradedMessage(tDashboard('degradedBanner')));
 
         // Set up transactions subscription
         unsubscribeRefs.current.transactions = subscribeToTransactions(currentPocketId, (transactions) => {
           if (!mountedRef.current) return;
           setTransactions(transactions);
-        });
+          setDegradedMessage(null);
+        }, () => setDegradedMessage(tDashboard('degradedBanner')));
 
         // Set a timeout to ensure we don't wait forever
         setTimeout(() => {
@@ -145,6 +149,7 @@ export default function DashboardPage() {
       } catch (error) {
         logger.error('Error setting up subscriptions', { error });
         setInitialLoadComplete(true);
+        setDegradedMessage(tDashboard('degradedBanner'));
         setCurrentPocket(null);
         setTransactions([]);
       }
@@ -153,7 +158,7 @@ export default function DashboardPage() {
     setupSubscriptions();
     
     return cleanupSubscriptions;
-  }, [userStatus, setCurrentPocket, setTransactions, currentPocket?.id, cleanupSubscriptions, initialLoadComplete]);
+  }, [userStatus, setCurrentPocket, setTransactions, currentPocket?.id, cleanupSubscriptions, initialLoadComplete, tDashboard]);
 
   // Global cleanup on unmount
   useEffect(() => {
@@ -175,9 +180,9 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
         <div className="card card-padded" style={{ maxWidth: 420, width: '100%', margin: '0 1rem', textAlign: 'center' }}>
-          <LoadingSpinner size="lg" text={authLoading ? 'Authenticating...' : 'Loading your budget...'} />
+          <LoadingSpinner size="lg" text={authLoading ? tDashboard('loading.authenticating') : tDashboard('loading.budget')} />
           <p style={{ marginTop: '1rem', fontSize: '.85rem', color: 'var(--text-muted)' }}>
-            {authLoading ? 'Verifying your credentials...' : 'Setting up your financial dashboard...'}
+            {authLoading ? tDashboard('loading.verifying') : tDashboard('loading.settingUp')}
           </p>
         </div>
       </div>
@@ -188,8 +193,8 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
         <div className="card card-padded" style={{ maxWidth: 420, width: '100%', margin: '0 1rem', textAlign: 'center' }}>
-          <LoadingSpinner size="lg" text="Redirecting..." />
-          <p style={{ marginTop: '.6rem', fontSize: '.85rem', color: 'var(--text-muted)' }}>Taking you back to the login page</p>
+          <LoadingSpinner size="lg" text={tDashboard('loading.redirecting')} />
+          <p style={{ marginTop: '.6rem', fontSize: '.85rem', color: 'var(--text-muted)' }}>{tDashboard('loading.loginRedirect')}</p>
         </div>
       </div>
     );
@@ -206,7 +211,7 @@ export default function DashboardPage() {
       ) : hasNoCurrentPocket ? (
         <PocketSelection />
       ) : (
-        <Dashboard />
+        <Dashboard degradedMessage={degradedMessage} />
       )}
     </ErrorBoundary>
   );

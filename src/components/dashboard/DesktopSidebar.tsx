@@ -4,7 +4,7 @@ import React from 'react';
 import { useTranslations } from 'next-intl';
 import {
   ArrowDownRight, ArrowUpRight, Download, FileText, LogOut, Settings, Share2,
-} from 'lucide-react';
+} from '@/components/icons';
 
 interface DesktopSidebarProps {
   canAddFunds: boolean;

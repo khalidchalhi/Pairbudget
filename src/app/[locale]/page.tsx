@@ -14,15 +14,11 @@ import { clearAuthCache } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { signOut as firebaseSignOut } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { RefreshCw } from 'lucide-react';
+import { PairBudgetMark, PocketCardIcon, RefreshCw } from '@/components/icons';
 
 const AuthForm = nextDynamic(() => import('@/components/AuthForm'));
 
 export const dynamic = 'force-dynamic';
-
-const LogoMark: React.FC = () => (
-  <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>
-);
 
 export default function HomePage() {
   const { user, loading, setLoading } = useAuthStore();
@@ -108,7 +104,7 @@ export default function HomePage() {
           {/* Nav */}
           <nav className="nav">
             <div className="nav-logo">
-              <div className="nav-mark"><LogoMark /></div>
+              <div className="nav-mark"><PairBudgetMark /></div>
               <span className="nav-name">{tNav('pairbudget')}</span>
             </div>
             <div className="nav-spacer" />
@@ -152,9 +148,7 @@ export default function HomePage() {
             <div className="hero-visual">
               <div className="glass-card">
                 <div className="gc-header">
-                  <div className="gc-icon">
-                    <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" /><path d="M1 10h22" /></svg>
-                  </div>
+                  <div className="gc-icon"><PocketCardIcon /></div>
                   <div style={{ flex: 1 }}>
                     <div className="gc-name">{t('pocket.familyBudget')}</div>
                     <div className="gc-sub">2 members · Active</div>

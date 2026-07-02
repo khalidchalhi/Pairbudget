@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { UserPlus } from 'lucide-react';
+import { Message, UserPlus } from '@/components/icons';
+import { useTranslations } from 'next-intl';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import RoleSelector from '@/components/pocket-setup/RoleSelector';
 import { UserRole } from '@/types';
@@ -19,6 +20,7 @@ const normalizeCode = (v: string) => {
 };
 
 const JoinPocketForm: React.FC<JoinPocketFormProps> = ({ onSubmit, isSubmitting, error, prefillCode = '' }) => {
+  const t = useTranslations('pocketSetup');
   const [inviteCode, setInviteCode] = useState(prefillCode ? normalizeCode(prefillCode) : '');
   const [role, setRole] = useState<UserRole>('provider');
   const [codeError, setCodeError] = useState('');
@@ -27,7 +29,7 @@ const JoinPocketForm: React.FC<JoinPocketFormProps> = ({ onSubmit, isSubmitting,
     e.preventDefault();
     const raw = inviteCode.replace(/-/g, '');
     if (!/^[A-Z0-9]{6}$/.test(raw)) {
-      setCodeError('Invite code must be 6 letters or numbers.');
+      setCodeError(t('inviteCodeInvalid'));
       return;
     }
     setCodeError('');
@@ -40,11 +42,9 @@ const JoinPocketForm: React.FC<JoinPocketFormProps> = ({ onSubmit, isSubmitting,
 
       <form onSubmit={handleSubmit}>
         <div className="field">
-          <label htmlFor="invite-code" className="field-label">Invite Code</label>
+          <label htmlFor="invite-code" className="field-label">{t('inviteCode')}</label>
           <div className="input-wrap">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
-            </svg>
+            <Message />
             <input
               id="invite-code"
               type="text"
@@ -59,14 +59,14 @@ const JoinPocketForm: React.FC<JoinPocketFormProps> = ({ onSubmit, isSubmitting,
           {codeError && <p style={{ marginTop: '.4rem', fontSize: '.75rem', color: 'var(--red)' }}>{codeError}</p>}
         </div>
 
-        <span className="field-label" style={{ display: 'block', marginBottom: '.65rem' }}>Your Role</span>
+        <span className="field-label" style={{ display: 'block', marginBottom: '.65rem' }}>{t('yourRole')}</span>
         <RoleSelector value={role} onChange={setRole} />
 
         <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
           {isSubmitting ? <LoadingSpinner size="sm" /> : (
             <>
               <UserPlus size={15} />
-              <span>Join Pocket</span>
+              <span>{t('joinPocket')}</span>
             </>
           )}
         </button>

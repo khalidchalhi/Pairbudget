@@ -1,4 +1,4 @@
-import { type Locator, type Page, expect } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const byTextButton = (page: Page, text: string | RegExp): Locator =>
   page.getByRole('button', { name: text });

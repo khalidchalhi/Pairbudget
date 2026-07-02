@@ -19,13 +19,23 @@ import {
   writeBatch
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
-import { Pocket, User } from '@/types';
+import { Pocket, PublicUser, User } from '@/types';
 import { enforceRateLimit } from '@/lib/rateLimiter';
 import { logger } from '@/lib/logger';
 import { writeAuditLog } from '@/lib/audit';
 
 const SIGN_UP_RATE_LIMIT_ERROR = 'Too many sign up attempts. Please wait and try again.';
 const SIGN_UP_GENERIC_ERROR = 'Unable to complete signup. Please try again later.';
+
+const buildPublicUserProfile = (uid: string, name: string): PublicUser => ({
+  uid,
+  name,
+});
+
+const getErrorCode = (error: unknown) =>
+  typeof error === 'object' && error !== null && 'code' in error
+    ? String((error as { code?: unknown }).code ?? '')
+    : '';
 
 /**
  * Registers a new user account and creates the corresponding Firestore user profile.
@@ -60,7 +70,10 @@ export const signUp = async (email: string, password: string, name: string, pref
     logger.debug('Attempting to persist user profile');
     
     try {
-      await setDoc(doc(db, 'users', user.uid), userProfile);
+      await Promise.all([
+        setDoc(doc(db, 'users', user.uid), userProfile),
+        setDoc(doc(db, 'publicUsers', user.uid), buildPublicUserProfile(user.uid, name)),
+      ]);
       
       const verificationDoc = await getDoc(doc(db, 'users', user.uid));
       if (verificationDoc.exists()) {
@@ -147,36 +160,56 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
 };
 
 /**
- * Fetches multiple user profiles using chunked `in` queries.
+ * Fetches public display profiles using chunked `in` queries.
  */
-export const getUserProfilesBatch = async (uids: string[]): Promise<Record<string, User>> => {
+export const getUserProfilesBatch = async (uids: string[]): Promise<Record<string, PublicUser>> => {
   const uniqueUids = Array.from(new Set(uids.filter(Boolean)));
   if (uniqueUids.length === 0) {
     return {};
   }
 
-  const results: Record<string, User> = {};
-  const chunkSize = 10; // Firestore "in" queries support up to 10 elements
+  const results: Record<string, PublicUser> = {};
 
-  for (let i = 0; i < uniqueUids.length; i += chunkSize) {
-    const chunk = uniqueUids.slice(i, i + chunkSize);
-    const usersQuery = query(
-      collection(db, 'users'),
-      where('uid', 'in', chunk)
-    );
-
+  await Promise.all(uniqueUids.map(async (uid) => {
     try {
-      const snapshot = await getDocs(usersQuery);
-      snapshot.forEach((docSnap) => {
-        const data = docSnap.data();
-        results[docSnap.id] = {
-          ...data,
-          createdAt: data.createdAt?.toDate() || new Date(),
-        } as User;
-      });
+      const publicUserDoc = await getDoc(doc(db, 'publicUsers', uid));
+      if (!publicUserDoc.exists()) {
+        return;
+      }
+
+      const data = publicUserDoc.data();
+      results[uid] = {
+        uid: typeof data.uid === 'string' ? data.uid : uid,
+        name: typeof data.name === 'string' ? data.name : 'Unknown User',
+      };
     } catch (error) {
-      logger.error('Error fetching user profiles batch', { error, context: { chunkSize: chunk.length } });
-      // Continue to next chunk; missing users will fall back to Unknown User
+      const code = getErrorCode(error);
+      if (code === 'permission-denied') {
+        logger.debug('Public display profile read denied; falling back to local labels.', { context: { uid } });
+      } else {
+        logger.warn('Unable to read public display profile; falling back to local labels.', { error, context: { uid } });
+      }
+    }
+  }));
+
+  const currentUid = auth.currentUser?.uid;
+  if (currentUid && uniqueUids.includes(currentUid) && !results[currentUid]) {
+    try {
+      const ownProfileDoc = await getDoc(doc(db, 'users', currentUid));
+      if (ownProfileDoc.exists()) {
+        const ownData = ownProfileDoc.data();
+        const ownName =
+          typeof ownData.name === 'string' && ownData.name.trim().length > 0
+            ? ownData.name
+            : auth.currentUser?.displayName || 'Unknown User';
+
+        const publicProfile = buildPublicUserProfile(currentUid, ownName);
+        results[currentUid] = publicProfile;
+
+        await setDoc(doc(db, 'publicUsers', currentUid), publicProfile, { merge: true });
+      }
+    } catch (error) {
+      logger.warn('Unable to backfill current public display profile', { error, context: { uid: currentUid } });
     }
   }
 
@@ -201,6 +234,10 @@ export const updateUserProfile = async (uid: string, updates: Partial<User>) => 
     }
     
     await setDoc(doc(db, 'users', uid), cleanUpdates, { merge: true });
+
+    if (typeof updates.name === 'string') {
+      await setDoc(doc(db, 'publicUsers', uid), buildPublicUserProfile(uid, updates.name), { merge: true });
+    }
   } catch (error) {
     throw error;
   }
@@ -272,7 +309,10 @@ export const createMissingUserProfile = async (uid: string, email: string, name:
       createdAt: new Date(),
     };
     
-    await setDoc(doc(db, 'users', uid), userProfile);
+    await Promise.all([
+      setDoc(doc(db, 'users', uid), userProfile),
+      setDoc(doc(db, 'publicUsers', uid), buildPublicUserProfile(uid, name)),
+    ]);
     logger.debug('Missing user profile created successfully', { context: { uid } });
     
     // Verify creation
@@ -393,7 +433,12 @@ export const deleteUserAccountAndData = async (): Promise<void> => {
       await commitDeletesInChunks(refs);
     }
 
-    await deleteDoc(doc(db, 'users', userUid));
+    // Firestore cleanup happens before Auth deletion. If Auth deletion fails,
+    // these deletes are safe to retry and the user can reauthenticate then try again.
+    await Promise.all([
+      deleteDoc(doc(db, 'users', userUid)),
+      deleteDoc(doc(db, 'publicUsers', userUid)),
+    ]);
     await writeAuditLog({
       actorUid: userUid,
       action: 'account.delete',

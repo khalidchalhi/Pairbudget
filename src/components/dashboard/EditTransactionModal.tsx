@@ -67,7 +67,7 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
         </div>
 
         <div className="field">
-          <label htmlFor="edit-desc" className="field-label">Description</label>
+          <label htmlFor="edit-desc" className="field-label">{tT('csv.description')}</label>
           <input
             id="edit-desc" type="text" maxLength={DESCRIPTION_MAX}
             value={formData.description}
@@ -80,7 +80,7 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
         </div>
 
         <div className="field">
-          <label htmlFor="edit-amount" className="field-label">Amount</label>
+          <label htmlFor="edit-amount" className="field-label">{tT('csv.amount')}</label>
           <input
             id="edit-amount" type="number" min="0" step="0.01"
             value={formData.amount}
@@ -91,7 +91,7 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
 
         {formData.type === 'expense' && (
           <div className="field">
-            <label htmlFor="edit-cat" className="field-label">Category</label>
+            <label htmlFor="edit-cat" className="field-label">{tT('csv.category')}</label>
             <select
               id="edit-cat"
               value={formData.category}

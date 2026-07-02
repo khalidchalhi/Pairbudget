@@ -68,7 +68,7 @@ export const useLoadUserNames = (userIds: string[]) => {
             }
           });
         } catch (error) {
-          logger.error('Failed to batch load user names', { error });
+          logger.warn('Failed to load user display names; falling back to local labels.', { error });
           // Fallback to Unknown User for missing IDs
           missingIds.forEach((id) => {
             fetchedEntries[id] = 'Unknown User';

@@ -11,13 +11,9 @@ import { signOut, updateUserProfile } from '@/services/authService';
 import LanguageSelector from '@/components/LanguageSelector';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import PocketList from '@/components/pocket-setup/PocketList';
-import { LogOut } from 'lucide-react';
+import { LogOut, PairBudgetMark } from '@/components/icons';
 import { Pocket } from '@/types';
 import PocketSetup from '@/components/PocketSetup';
-
-const LogoMark = () => (
-  <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>
-);
 
 const PocketSelection: React.FC = () => {
   const { user, userProfile, setUserProfile } = useAuthStore();
@@ -98,7 +94,7 @@ const PocketSelection: React.FC = () => {
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
       <nav className="nav">
         <button type="button" className="nav-logo" onClick={() => router.push(`/${locale}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
-          <div className="nav-mark"><LogoMark /></div>
+          <div className="nav-mark"><PairBudgetMark /></div>
           <span className="nav-name">PairBudget</span>
         </button>
         <div className="nav-spacer" />

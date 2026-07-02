@@ -1,7 +1,8 @@
 import JSZip from 'jszip';
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { logger } from '@/lib/logger';
+import { APP_LIMITS } from '@/constants/config';
 import { Transaction, User } from '@/types';
 
 const csvEscape = (value: unknown): string => {
@@ -13,7 +14,7 @@ const csvEscape = (value: unknown): string => {
 };
 
 const transactionsToCsv = (transactions: Transaction[]): string => {
-  const header = ['id', 'pocketId', 'userId', 'type', 'category', 'description', 'amount', 'date', 'createdAt'];
+  const header = ['id', 'pocketId', 'userId', 'type', 'category', 'description', 'amount', 'date', 'createdAt', 'updatedAt'];
   const rows = transactions.map((transaction) => [
     csvEscape(transaction.id),
     csvEscape(transaction.pocketId),
@@ -24,6 +25,7 @@ const transactionsToCsv = (transactions: Transaction[]): string => {
     csvEscape(transaction.amount),
     csvEscape(transaction.date.toISOString()),
     csvEscape(transaction.createdAt.toISOString()),
+    csvEscape(transaction.updatedAt?.toISOString() ?? ''),
   ]);
 
   return [header.join(','), ...rows.map((row) => row.join(','))].join('\n');
@@ -52,8 +54,17 @@ export const exportUserData = async (userUid: string): Promise<void> => {
       2
     );
 
-    const transactionsQuery = query(collection(db, 'transactions'), where('userId', '==', userUid));
+    const transactionsQuery = query(
+      collection(db, 'transactions'),
+      where('userId', '==', userUid),
+      orderBy('createdAt', 'desc'),
+      limit(APP_LIMITS.exportMaxRows + 1)
+    );
     const transactionsSnap = await getDocs(transactionsQuery);
+    if (transactionsSnap.docs.length > APP_LIMITS.exportMaxRows) {
+      throw new Error(`Export is limited to ${APP_LIMITS.exportMaxRows} transactions for the MVP. Please contact support for a larger export.`);
+    }
+
     const transactions: Transaction[] = transactionsSnap.docs.map((docSnap) => {
       const data = docSnap.data();
       return {
@@ -66,6 +77,7 @@ export const exportUserData = async (userUid: string): Promise<void> => {
         amount: Number(data.amount ?? 0),
         date: data.date?.toDate?.() ?? new Date(),
         createdAt: data.createdAt?.toDate?.() ?? new Date(),
+        updatedAt: data.updatedAt?.toDate?.(),
       };
     });
 
@@ -84,6 +96,9 @@ export const exportUserData = async (userUid: string): Promise<void> => {
     URL.revokeObjectURL(downloadUrl);
   } catch (error) {
     logger.error('Failed to export user data', { error, context: { userUid } });
+    if (error instanceof Error && error.message.startsWith('Export is limited')) {
+      throw error;
+    }
     throw new Error('Failed to export your data. Please try again.');
   }
 };

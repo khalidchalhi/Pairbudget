@@ -12,6 +12,8 @@
     "filter": "Filtrer",
     "export": "Exporter",
     "language": "Langue",
+    "close": "Fermer",
+    "closeDialog": "Fermer la boîte de dialogue",
     "signOut": "Se déconnecter",
     "morning": "Bonjour",
     "afternoon": "Bon après-midi",
@@ -127,7 +129,27 @@
     }
   },
   "dashboard": {
+    "brand": "PairBudget",
     "welcome": "Bienvenue",
+    "sharedPocket": "Poche partagée",
+    "memberCount": "{count, plural, one {# membre} other {# membres}}",
+    "offlineBanner": "Vous êtes hors ligne. Les données récentes peuvent être obsolètes jusqu'au retour de la connexion.",
+    "degradedBanner": "Les mises à jour en direct rencontrent un problème. Vous pouvez continuer pendant que PairBudget réessaie en arrière-plan.",
+    "signOutError": "Échec de la déconnexion. Veuillez réessayer.",
+    "loading": {
+      "authenticating": "Authentification...",
+      "budget": "Chargement de votre budget...",
+      "verifying": "Vérification de vos identifiants...",
+      "settingUp": "Préparation de votre tableau de bord...",
+      "redirecting": "Redirection...",
+      "loginRedirect": "Retour à la page de connexion"
+    },
+    "permission": {
+      "deletedTitle": "Cette poche n'est plus disponible",
+      "deletedBody": "Cette poche a été supprimée ou archivée. Choisissez une autre poche ou créez-en une nouvelle.",
+      "notParticipantTitle": "Vous n'avez plus accès à cette poche",
+      "notParticipantBody": "Votre appartenance ou votre rôle a changé. Gérez vos poches pour continuer."
+    },
     "role": {
       "provider": "Fournisseur",
       "spender": "Dépensier"
@@ -158,7 +180,7 @@
       "leavePocket": "Quitter la poche",
       "leavePocketDesc": "Quitter cette poche",
       "exportData": "Exporter mes données",
-      "exportDataDesc": "Télécharger votre profil et vos transactions",
+      "exportDataDesc": "Télécharger votre profil et les transactions que vous avez créées",
       "exportDataSuccess": "Votre export est prêt.",
       "exportDataError": "Échec de l'export des données.",
       "deleteAccount": "Supprimer le compte",
@@ -175,7 +197,10 @@
     "pocketManagement": {
       "title": "Gestion de la poche",
       "description": "Besoin de quitter cette poche ? Vous pouvez toujours en créer une nouvelle ou rejoindre une autre.",
-      "leavePocket": "Quitter la poche"
+      "leavePocket": "Quitter la poche",
+      "leaveConfirmTitle": "Voulez-vous vraiment quitter cette poche ?",
+      "leaveConfirmBody": "Vous perdrez l'accès à cette poche et à toutes ses transactions. Vous pourrez la rejoindre plus tard avec un lien d'invitation.",
+      "leaveError": "Échec de la sortie de la poche. Veuillez réessayer."
     },
     "members": "membres",
     "loadingPockets": "Chargement des poches...",
@@ -183,7 +208,14 @@
     "youAreThe": "Vous êtes le",
     "modals": {
       "selectPocket": "Sélectionner une poche",
+      "switchPocket": "Changer de poche",
       "pocketSelectionMoved": "La sélection de poche a été déplacée vers une page dédiée"
+    },
+    "invite": {
+      "body": "Partagez ce lien avec votre partenaire pour qu'il puisse rejoindre la poche.",
+      "linkLabel": "Lien d'invitation",
+      "copyLink": "Copier le lien d'invitation",
+      "codeLabel": "Code d'invitation"
     },
     "pocket": {
       "noPocketSelected": "Aucune poche sélectionnée",
@@ -208,9 +240,14 @@
     "addFunds": "Ajouter des fonds",
     "recordExpense": "Enregistrer une dépense",
     "addExpense": "Ajouter une dépense",
+    "addError": "Échec de l'ajout de la transaction. Veuillez réessayer.",
+    "descriptionTooLong": "La description doit contenir 500 caractères ou moins.",
+    "fundPlaceholder": "Financement mensuel",
+    "expensePlaceholder": "Courses",
+    "selectCategory": "Sélectionner une catégorie",
     "fund": "fonds",
     "expense": "dépense",
-    "exportData": "Exporter les données",
+    "exportData": "Exporter le CSV filtré",
     "totalFunds": "Total financé",
     "totalExpenses": "Total dépensé",
     "netBalance": "Solde net",
@@ -220,7 +257,11 @@
     "overspent": "Dépassement",
     "filterType": "Type",
     "filterCategory": "Catégorie",
+    "dateFrom": "Du",
+    "dateTo": "Au",
     "toggleFilters": "Afficher/masquer les filtres",
+    "loadError": "Impossible de charger les transactions",
+    "retry": "Réessayer",
     "noTransactionsHelp": "Commencez par ajouter des fonds ou enregistrer des dépenses depuis le tableau de bord.",
     "backToDashboard": "Retour au tableau de bord",
     "loadingMore": "Chargement...",
@@ -249,12 +290,15 @@
     }
   },
   "mobileNav": {
+    "label": "Navigation inférieure",
     "home": "Accueil",
     "pockets": "Poches",
     "add": "Ajouter",
     "history": "Historique",
     "settings": "Réglages",
     "profile": "Profil",
+    "addTransaction": "Ajouter une transaction",
+    "closeAddMenu": "Fermer le menu d'ajout de transaction",
     "addFunds": "Ajouter des fonds",
     "addFundsDesc": "Ajouter de l'argent à la poche",
     "addExpense": "Ajouter une dépense",
@@ -272,7 +316,12 @@
   "pocketSetup": {
     "title": "Configurez Votre Poche",
     "subtitle": "Créez un nouveau budget ou rejoignez un existant",
+    "firstPocketSubtitle": "Créez un budget partagé ou rejoignez la poche de votre partenaire.",
     "managePockets": "Gérer Vos Poches",
+    "myPockets": "Mes poches",
+    "manageCount": "{count, plural, one {# poche active} other {# poches actives}} - Sélectionnez-en une pour ouvrir le tableau de bord",
+    "signedInAs": "Connecté en tant que",
+    "stepPocket": "Étape 2 sur 3 - Votre poche",
     "manageSubtitle": "Visualisez et gérez toutes vos poches budgétaires existantes",
     "yourPockets": "Vos Poches",
     "noPocketsYet": "Aucune poche pour le moment",
@@ -283,11 +332,54 @@
     "deleteConfirmText": "Tapez 'DELETE' pour confirmer",
     "deleteSuccess": "Poche supprimée avec succès",
     "deleteError": "Échec de la suppression de la poche",
+    "deletePocketNamed": "Supprimer {name}",
     "unauthorized": "Vous n'êtes pas autorisé à supprimer cette poche",
     "backToDashboard": "Retour au Tableau de Bord",
+    "createNew": "Créer",
+    "createNewPocket": "Créer une nouvelle poche",
+    "newPocket": "Nouvelle poche",
+    "selectPocket": "Sélectionner une poche",
+    "createPocket": "Créer la poche",
+    "createError": "Échec de la création de la poche",
     "joinExisting": "Rejoindre Existante",
+    "joinPocket": "Rejoindre la poche",
+    "joinError": "Impossible de rejoindre la poche pour le moment.",
     "inviteCode": "Code d'Invitation",
-    "enterInviteCode": "Entrez le code d'invitation partagé avec vous"
+    "inviteCodeInvalid": "Le code d'invitation doit contenir 6 lettres ou chiffres.",
+    "enterInviteCode": "Entrez le code d'invitation partagé avec vous",
+    "pocketName": "Nom de la poche",
+    "pocketNamePlaceholder": "ex. Budget familial, Fonds voyage",
+    "nameMin": "Le nom de la poche doit contenir au moins {min} caractères.",
+    "nameMax": "Le nom de la poche doit contenir {max} caractères ou moins.",
+    "yourRole": "Votre rôle",
+    "balance": "Solde",
+    "memberCount": "{count, plural, one {# membre} other {# membres}}",
+    "openDashboard": "Ouvrir le tableau de bord",
+    "status": {
+      "active": "Active",
+      "overdrawn": "À découvert"
+    },
+    "roles": {
+      "provider": {
+        "name": "Fournisseur",
+        "desc": "Finance la poche et gère le budget"
+      },
+      "spender": {
+        "name": "Dépensier",
+        "desc": "Enregistre les achats et les dépenses"
+      }
+    }
+  },
+  "joinInvite": {
+    "invalidTitle": "Lien d'invitation invalide",
+    "invalidBody": "Ce lien d'invitation n'est pas valide ou a expiré. Demandez à votre partenaire de vous envoyer un nouveau lien.",
+    "goDashboard": "Aller au tableau de bord",
+    "kicker": "Rejoindre une poche",
+    "title": "Vous avez été invité !",
+    "body": "Rejoignez la poche partagée avec le code <code></code> et choisissez votre rôle.",
+    "yourRole": "Votre rôle",
+    "joinPocket": "Rejoindre la poche",
+    "joinError": "Impossible de rejoindre la poche pour le moment."
   },
   "legal": {
     "terms": {
@@ -328,6 +420,12 @@
     "successLanguage": "Langue mise à jour",
     "errorName": "Échec de la mise à jour du nom",
     "errorLanguage": "Échec de la mise à jour de la langue",
+    "deleteAccount": "Supprimer le compte",
+    "deleteAccountDesc": "Supprimer définitivement votre profil et vos données",
+    "deleteWarning": "Cela supprimera votre profil, vos transactions et vos appartenances aux poches.",
+    "cannotUndo": "Cette action est irréversible.",
+    "deleteConfirmLabel": "Tapez DELETE pour confirmer",
+    "deleteError": "Échec de la suppression du compte.",
     "back": "Retour au tableau de bord",
     "nameMinLength": "Le nom doit comporter au moins 2 caractères",
     "nameMaxLength": "Le nom ne doit pas dépasser 40 caractères"

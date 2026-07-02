@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChevronDown, LogOut, Share2, User as UserIcon } from 'lucide-react';
+import { ChevronDown, LogOut, PairBudgetMark, PocketCardIcon, Share2, User as UserIcon } from '@/components/icons';
 import LanguageSelector from '@/components/LanguageSelector';
 import { Pocket, User as UserProfile } from '@/types';
 
@@ -18,10 +18,6 @@ interface DesktopHeaderProps {
   onPocketSwitcher?: () => void;
 }
 
-const LogoMark = () => (
-  <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>
-);
-
 const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   currentPocket, userRole, userProfile, userName, onInvite, onProfile, onSignOut, onPocketSwitcher,
 }) => {
@@ -33,8 +29,8 @@ const DesktopHeader: React.FC<DesktopHeaderProps> = ({
   return (
     <nav className="nav">
       <button type="button" className="nav-logo" onClick={() => router.push(`/${locale}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
-        <div className="nav-mark"><LogoMark /></div>
-        <span className="nav-name">PairBudget</span>
+        <div className="nav-mark"><PairBudgetMark /></div>
+        <span className="nav-name">{tDashboard('brand')}</span>
       </button>
 
       <button
@@ -43,15 +39,13 @@ const DesktopHeader: React.FC<DesktopHeaderProps> = ({
         onClick={onPocketSwitcher ?? (() => router.push(`/${locale}/pocket-setup`))}
         style={{ marginLeft: '.5rem' }}
       >
-        <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="2">
-          <rect x="1" y="4" width="22" height="16" rx="2" /><path d="M1 10h22" />
-        </svg>
+        <PocketCardIcon size={14} color="var(--primary)" />
         <div style={{ textAlign: 'left' }}>
           <div style={{ fontFamily: 'var(--f-body)', fontSize: '.875rem', fontWeight: 700, color: 'var(--text)' }}>
             {currentPocket.name}
           </div>
           <div style={{ fontSize: '.68rem', color: 'var(--text-muted)' }}>
-            {userRole === 'provider' ? tDashboard('role.provider') : tDashboard('role.spender')} · {Object.keys(currentPocket.roles).length} {tDashboard('members')}
+            {userRole === 'provider' ? tDashboard('role.provider') : tDashboard('role.spender')} · {tDashboard('memberCount', { count: Object.keys(currentPocket.roles).length })}
           </div>
         </div>
         <ChevronDown size={13} style={{ color: 'var(--text-faint)' }} />

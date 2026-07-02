@@ -14,7 +14,6 @@ import {
   QueryDocumentSnapshot,
   QuerySnapshot,
   runTransaction,
-  setDoc,
   startAfter,
   updateDoc,
   where,
@@ -89,6 +88,7 @@ interface SubscriptionFactoryOptions<T> {
   onDataErrorFallback: (error: unknown) => T;
   callback: (data: T) => void;
   onFatalError?: SubscriptionErrorHandler;
+  onDegraded?: (error: unknown) => void;
 }
 
 const createSubscription = <T>({
@@ -100,6 +100,7 @@ const createSubscription = <T>({
   onDataErrorFallback,
   callback,
   onFatalError,
+  onDegraded,
 }: SubscriptionFactoryOptions<T>) => {
   const subscriptionId = `${keyPrefix}_${pocketId}_${Date.now()}`;
   let isActive = true;
@@ -190,6 +191,7 @@ const createSubscription = <T>({
             logger.error(`${type} subscription error`, { error, context: { pocketId } });
             consecutiveErrors++;
             subscriptionErrorCount++;
+            onDegraded?.(error);
 
             const errorMessage = error instanceof Error ? error.message : String(error ?? '');
             const isInternalAssertion = errorMessage.includes('INTERNAL ASSERTION FAILED');
@@ -285,6 +287,50 @@ const sanitizePocketServiceError = (
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+const INVITE_CODE_MAX_ATTEMPTS = 5;
+const CLIENT_MUTATION_ID_PATTERN = /^[A-Za-z0-9_-]{8,80}$/;
+
+const buildTransactionMutationKey = (
+  pocketId: string,
+  userId: string,
+  clientMutationId: string
+) => `${pocketId}_${userId}_${clientMutationId}`;
+
+const transactionFromDocument = (
+  id: string,
+  data: DocumentData
+): Transaction => {
+  const date =
+    isRecord(data.date) && typeof data.date.toDate === 'function'
+      ? data.date.toDate()
+      : new Date();
+  const createdAt =
+    isRecord(data.createdAt) && typeof data.createdAt.toDate === 'function'
+      ? data.createdAt.toDate()
+      : new Date();
+  const updatedAt =
+    isRecord(data.updatedAt) && typeof data.updatedAt.toDate === 'function'
+      ? data.updatedAt.toDate()
+      : undefined;
+  const txType: Transaction['type'] = data.type === 'fund' ? 'fund' : 'expense';
+
+  return {
+    id,
+    pocketId: typeof data.pocketId === 'string' ? data.pocketId : '',
+    userId: typeof data.userId === 'string' ? data.userId : '',
+    clientMutationId: typeof data.clientMutationId === 'string' ? data.clientMutationId : undefined,
+    mutationKey: typeof data.mutationKey === 'string' ? data.mutationKey : undefined,
+    type: txType,
+    category: typeof data.category === 'string' ? data.category : '',
+    description: typeof data.description === 'string' ? data.description : '',
+    amount: typeof data.amount === 'number' ? data.amount : 0,
+    date,
+    createdAt,
+    updatedAt,
+    receiptUrl: typeof data.receiptUrl === 'string' ? data.receiptUrl : undefined,
+  };
+};
+
 const isIndexRequiredError = (error: unknown): boolean => {
   if (typeof error !== 'object' || error === null) {
     return false;
@@ -347,32 +393,7 @@ const parsePocketDocument = (snapshot: DocumentSnapshot<DocumentData>, pocketId?
 const parseTransactionSnapshot = (snapshot: QuerySnapshot<DocumentData>): Transaction[] =>
   snapshot.docs
     .filter((docSnap) => docSnap.data()?.deleted !== true)
-    .map((docSnap) => {
-    const data = docSnap.data();
-    const date =
-      isRecord(data.date) && typeof data.date.toDate === 'function'
-        ? data.date.toDate()
-        : new Date();
-    const createdAt =
-      isRecord(data.createdAt) && typeof data.createdAt.toDate === 'function'
-        ? data.createdAt.toDate()
-        : new Date();
-
-    const txType: Transaction['type'] = data.type === 'fund' ? 'fund' : 'expense';
-
-    return {
-      id: docSnap.id,
-      pocketId: typeof data.pocketId === 'string' ? data.pocketId : '',
-      userId: typeof data.userId === 'string' ? data.userId : '',
-      type: txType,
-      category: typeof data.category === 'string' ? data.category : '',
-      description: typeof data.description === 'string' ? data.description : '',
-      amount: typeof data.amount === 'number' ? data.amount : 0,
-      date,
-      createdAt,
-      receiptUrl: typeof data.receiptUrl === 'string' ? data.receiptUrl : undefined,
-    };
-  })
+    .map((docSnap) => transactionFromDocument(docSnap.id, docSnap.data()))
     .sort((a, b) => b.date.getTime() - a.date.getTime());
 
 /**
@@ -384,29 +405,75 @@ export const createPocket = async (
   creatorRole: UserRole
 ): Promise<Pocket> => {
   try {
-    const pocketId = uuidv4();
-    const inviteCode = generateSecureRandomString(6);
-    
-    const pocket: Pocket = {
-      id: pocketId,
-      name,
-      createdAt: new Date(),
-      participants: [creatorUid],
-      roles: {
-        [creatorUid]: creatorRole,
-      },
-      balance: 0,
-      totalFunded: 0,
-      totalSpent: 0,
-      inviteCode,
-    };
+    for (let attempt = 0; attempt < INVITE_CODE_MAX_ATTEMPTS; attempt++) {
+      const pocketId = uuidv4();
+      const inviteCode = generateSecureRandomString(6);
+      const createdAt = new Date();
 
-    await setDoc(doc(db, 'pockets', pocketId), pocket);
-    return pocket;
+      const pocket: Pocket = {
+        id: pocketId,
+        name,
+        createdAt,
+        participants: [creatorUid],
+        roles: {
+          [creatorUid]: creatorRole,
+        },
+        balance: 0,
+        totalFunded: 0,
+        totalSpent: 0,
+        inviteCode,
+      };
+
+      try {
+        await runTransaction(db, async (firestoreTransaction) => {
+          const inviteCodeRef = doc(db, 'inviteCodes', inviteCode);
+          const inviteCodeSnap = await firestoreTransaction.get(inviteCodeRef);
+
+          if (inviteCodeSnap.exists()) {
+            throw new Error('Invite code collision');
+          }
+
+          const creatorRef = doc(db, 'users', creatorUid);
+          const creatorSnap = await firestoreTransaction.get(creatorRef);
+          const creatorData = creatorSnap.exists() ? creatorSnap.data() : {};
+          const currentPocketIds = Array.isArray(creatorData.pocketIds)
+            ? creatorData.pocketIds.filter((id): id is string => typeof id === 'string')
+            : [];
+          const nextPocketIds = currentPocketIds.includes(pocketId)
+            ? currentPocketIds
+            : [...currentPocketIds, pocketId];
+
+          firestoreTransaction.set(doc(db, 'pockets', pocketId), pocket);
+          firestoreTransaction.set(inviteCodeRef, {
+            code: inviteCode,
+            pocketId,
+            createdBy: creatorUid,
+            createdAt,
+          });
+          firestoreTransaction.set(creatorRef, {
+            pocketIds: nextPocketIds,
+            currentPocketId: pocketId,
+          }, { merge: true });
+        });
+
+        return pocket;
+      } catch (error) {
+        if (error instanceof Error && error.message === 'Invite code collision') {
+          logger.warn('Invite code collision while creating pocket; retrying', {
+            context: { attempt: attempt + 1 },
+          });
+          continue;
+        }
+
+        throw error;
+      }
+    }
+
+    throw new Error('Unable to reserve a unique invite code');
   } catch (error) {
     return sanitizePocketServiceError(
       error,
-      [],
+      ['Unable to reserve a unique invite code'],
       'Unable to create pocket right now. Please try again later.',
       'Error creating pocket'
     );
@@ -424,51 +491,89 @@ export const joinPocket = async (inviteCode: string, userUid: string, role: User
       maxRequests: RATE_LIMITS.joinPocket.maxRequests,
     });
 
-    // Find pocket by invite code
-    const pocketsQuery = query(
-      collection(db, 'pockets'),
-      where('inviteCode', '==', inviteCode)
-    );
-    const querySnapshot = await getDocs(pocketsQuery);
+    const joinedPocket = await runTransaction(db, async (firestoreTransaction) => {
+      const inviteCodeRef = doc(db, 'inviteCodes', inviteCode);
+      const inviteCodeSnap = await firestoreTransaction.get(inviteCodeRef);
 
-    if (querySnapshot.empty) {
-      throw new Error('Invalid invite code');
-    }
+      if (!inviteCodeSnap.exists()) {
+        throw new Error('Invalid invite code');
+      }
 
-    const pocketDoc = querySnapshot.docs[0];
-    const pocketData = parsePocketDocument(pocketDoc, pocketDoc.id);
-    if (!pocketData) {
-      throw new Error('Pocket not found');
-    }
+      const inviteData = inviteCodeSnap.data();
+      const pocketId = typeof inviteData.pocketId === 'string' ? inviteData.pocketId : '';
+      if (!pocketId) {
+        throw new Error('Invalid invite code');
+      }
 
-    if (pocketData.participants.includes(userUid)) {
-      throw new Error('You are already a member of this pocket');
-    }
+      const pocketRef = doc(db, 'pockets', pocketId);
+      const pocketSnap = await firestoreTransaction.get(pocketRef);
+      const pocketData = parsePocketDocument(pocketSnap, pocketId);
 
-    if (pocketData.participants.length >= 2) {
-      throw new Error('This pocket is already full');
-    }
+      if (!pocketData) {
+        throw new Error('Pocket not found');
+      }
 
-    // Update pocket with new participant
-    await updateDoc(doc(db, 'pockets', pocketData.id), {
-      participants: [...pocketData.participants, userUid],
-      [`roles.${userUid}`]: role,
+      if (pocketData.deleted) {
+        throw new Error('Pocket not available');
+      }
+
+      if (pocketData.participants.includes(userUid)) {
+        return pocketData;
+      }
+
+      if (pocketData.participants.length >= APP_LIMITS.maxPocketParticipants) {
+        throw new Error('This pocket is already full');
+      }
+
+      const updatedParticipants = [...pocketData.participants, userUid];
+      const updatedRoles = {
+        ...pocketData.roles,
+        [userUid]: role,
+      };
+
+      firestoreTransaction.update(pocketRef, {
+        participants: updatedParticipants,
+        [`roles.${userUid}`]: role,
+      });
+
+      const userRef = doc(db, 'users', userUid);
+      const userSnap = await firestoreTransaction.get(userRef);
+      const userData = userSnap.exists() ? userSnap.data() : {};
+      const currentPocketIds = Array.isArray(userData.pocketIds)
+        ? userData.pocketIds.filter((id): id is string => typeof id === 'string')
+        : [];
+      const nextPocketIds = currentPocketIds.includes(pocketId)
+        ? currentPocketIds
+        : [...currentPocketIds, pocketId];
+
+      firestoreTransaction.set(userRef, {
+        pocketIds: nextPocketIds,
+        currentPocketId: pocketId,
+      }, { merge: true });
+
+      return {
+        ...pocketData,
+        participants: updatedParticipants,
+        roles: updatedRoles,
+      };
     });
+
     await writeAuditLog({
       actorUid: userUid,
       action: 'pocket.role.assigned',
-      targetId: pocketData.id,
+      targetId: joinedPocket.id,
       targetType: 'pocket',
       metadata: { role, source: 'joinPocket' },
     });
 
-    return { ...pocketData, participants: [...pocketData.participants, userUid] };
+    return joinedPocket;
   } catch (error) {
     return sanitizePocketServiceError(
       error,
       [
         'Invalid invite code',
         'Pocket not found',
+        'Pocket not available',
         'You are already a member of this pocket',
         'This pocket is already full',
         'Too many requests. Please try again soon.',
@@ -515,7 +620,8 @@ export const addTransaction = async (
   type: 'fund' | 'expense',
   category: string,
   description: string,
-  amount: number
+  amount: number,
+  clientMutationId: string
 ): Promise<Transaction> => {
   try {
     enforceRateLimit({
@@ -534,25 +640,46 @@ export const addTransaction = async (
       throw new Error('Invalid transaction type');
     }
 
+    if (!CLIENT_MUTATION_ID_PATTERN.test(clientMutationId)) {
+      throw new Error('Invalid mutation id');
+    }
+
     const transactionAmount = Math.round(normalizedAmount * 100) / 100;
     const balanceChange = type === 'fund' ? transactionAmount : -transactionAmount;
     const totalField = type === 'fund' ? 'totalFunded' : 'totalSpent';
+    const mutationKey = buildTransactionMutationKey(pocketId, userId, clientMutationId);
 
-    const transactionDocRef = doc(collection(db, 'transactions'));
-    const timestamp = new Date();
+    const createdTransaction = await runTransaction(db, async (firestoreTransaction) => {
+      const transactionDocRef = doc(db, 'transactions', mutationKey);
+      const existingTransactionSnap = await firestoreTransaction.get(transactionDocRef);
 
-    const transactionPayload: Omit<Transaction, 'id'> = {
-      pocketId,
-      userId,
-      type,
-      category,
-      description,
-      amount: transactionAmount,
-      date: timestamp,
-      createdAt: timestamp,
-    };
+      if (existingTransactionSnap.exists()) {
+        const existingData = existingTransactionSnap.data();
+        if (
+          existingData.pocketId === pocketId &&
+          existingData.userId === userId &&
+          existingData.clientMutationId === clientMutationId
+        ) {
+          return transactionFromDocument(existingTransactionSnap.id, existingData);
+        }
 
-    await runTransaction(db, async (firestoreTransaction) => {
+        throw new Error('Mutation id already used');
+      }
+
+      const timestamp = new Date();
+      const transactionPayload: Omit<Transaction, 'id'> = {
+        pocketId,
+        userId,
+        clientMutationId,
+        mutationKey,
+        type,
+        category,
+        description,
+        amount: transactionAmount,
+        date: timestamp,
+        createdAt: timestamp,
+      };
+
       const pocketRef = doc(db, 'pockets', pocketId);
       const pocketSnapshot = await firestoreTransaction.get(pocketRef);
 
@@ -578,15 +705,19 @@ export const addTransaction = async (
         balance: increment(balanceChange),
         [totalField]: increment(transactionAmount),
       });
+
+      return { ...transactionPayload, id: transactionDocRef.id };
     });
 
-    return { ...transactionPayload, id: transactionDocRef.id };
+    return createdTransaction;
   } catch (error) {
     return sanitizePocketServiceError(
       error,
       [
         'Invalid transaction amount',
         'Invalid transaction type',
+        'Invalid mutation id',
+        'Mutation id already used',
         'Pocket not found',
         'Pocket not available',
         'You are not authorized to add transactions to this pocket',
@@ -680,7 +811,7 @@ export const updateTransaction = async (
         category: updates.category,
         description: updates.description,
         amount: nextAmount,
-        date: new Date(),
+        updatedAt: new Date(),
       });
 
       if (previousType === updates.type) {
@@ -729,12 +860,12 @@ export const deleteTransaction = async (
       const transactionRef = doc(db, 'transactions', transactionId);
       const transactionSnap = await firestoreTransaction.get(transactionRef);
       if (!transactionSnap.exists()) {
-        throw new Error('Transaction not found');
+        return;
       }
 
       const transactionData = transactionSnap.data();
       if (transactionData?.deleted === true) {
-        throw new Error('Transaction not found');
+        return;
       }
 
       const pocketId = String(transactionData.pocketId ?? '');
@@ -790,23 +921,76 @@ export interface PaginatedTransactionsResult {
   hasMore: boolean;
 }
 
+export interface FetchTransactionsPageOptions {
+  pageSize?: number;
+  type?: 'all' | 'fund' | 'expense';
+  category?: string;
+  dateFrom?: Date;
+  dateTo?: Date;
+}
+
+const MISSING_INDEX_SAFE_MESSAGE =
+  'This transaction view needs a Firestore index before it can load safely. Please try again after the index is deployed.';
+
+const normalizeTransactionsPageOptions = (
+  optionsOrPageSize?: FetchTransactionsPageOptions | number,
+  cursor?: QueryDocumentSnapshot
+): { options: Required<Pick<FetchTransactionsPageOptions, 'pageSize'>> & Omit<FetchTransactionsPageOptions, 'pageSize'>; cursor?: QueryDocumentSnapshot } => {
+  if (typeof optionsOrPageSize === 'number') {
+    return {
+      options: { pageSize: optionsOrPageSize },
+      cursor,
+    };
+  }
+
+  return {
+    options: {
+      pageSize: optionsOrPageSize?.pageSize ?? APP_LIMITS.transactionPageSize,
+      type: optionsOrPageSize?.type,
+      category: optionsOrPageSize?.category,
+      dateFrom: optionsOrPageSize?.dateFrom,
+      dateTo: optionsOrPageSize?.dateTo,
+    },
+    cursor,
+  };
+};
+
 /**
  * Loads a paginated transactions page sorted by most recent date first.
  */
 export const fetchTransactionsPage = async (
   pocketId: string,
-  pageSize = 20,
+  optionsOrPageSize: FetchTransactionsPageOptions | number = APP_LIMITS.transactionPageSize,
   cursor?: QueryDocumentSnapshot
 ): Promise<PaginatedTransactionsResult> => {
+  const { options, cursor: normalizedCursor } = normalizeTransactionsPageOptions(optionsOrPageSize, cursor);
+  const safePageSize = Math.min(Math.max(options.pageSize, 1), APP_LIMITS.maxClientReadDocuments);
+
   try {
     const constraints: QueryConstraint[] = [
       where('pocketId', '==', pocketId),
-      orderBy('date', 'desc'),
-      firestoreLimit(pageSize),
     ];
 
-    if (cursor) {
-      constraints.push(startAfter(cursor));
+    if (options.type && options.type !== 'all') {
+      constraints.push(where('type', '==', options.type));
+    }
+
+    if (options.category && options.category !== 'all') {
+      constraints.push(where('category', '==', options.category));
+    }
+
+    if (options.dateFrom) {
+      constraints.push(where('date', '>=', options.dateFrom));
+    }
+
+    if (options.dateTo) {
+      constraints.push(where('date', '<=', options.dateTo));
+    }
+
+    constraints.push(orderBy('date', 'desc'), firestoreLimit(safePageSize));
+
+    if (normalizedCursor) {
+      constraints.push(startAfter(normalizedCursor));
     }
 
     const paginatedQuery = query(
@@ -823,23 +1007,15 @@ export const fetchTransactionsPage = async (
     return {
       transactions,
       cursor: lastDoc,
-      hasMore: snapshot.size === pageSize,
+      hasMore: snapshot.size === safePageSize,
     };
   } catch (error) {
     if (isIndexRequiredError(error)) {
-      logger.warn('Missing Firestore index for paginated transactions query. Falling back to non-indexed query.', {
+      logger.error('Missing Firestore index for paginated transactions query. Refusing unsafe unbounded fallback.', {
         error,
-        context: { pocketId },
+        context: { pocketId, options: { ...options, pageSize: safePageSize }, hasCursor: Boolean(normalizedCursor) },
       });
-
-      const fallbackSnapshot = await getDocs(query(collection(db, 'transactions'), where('pocketId', '==', pocketId)));
-      const fallbackTransactions = parseTransactionSnapshot(fallbackSnapshot);
-
-      return {
-        transactions: fallbackTransactions,
-        cursor: null,
-        hasMore: false,
-      };
+      throw new Error(MISSING_INDEX_SAFE_MESSAGE);
     }
 
     return sanitizePocketServiceError(
@@ -847,21 +1023,24 @@ export const fetchTransactionsPage = async (
       [],
       'Unable to load transactions right now. Please try again later.',
       'Error fetching paginated transactions',
-      { pocketId, pageSize, hasCursor: Boolean(cursor) }
+      { pocketId, pageSize: safePageSize, hasCursor: Boolean(normalizedCursor) }
     );
   }
 };
 
 /**
- * Subscribes to real-time transaction updates for a pocket.
+ * Subscribes to the latest real-time transaction updates for a pocket.
  */
 export const subscribeToTransactions = (
   pocketId: string,
-  callback: (transactions: Transaction[]) => void
+  callback: (transactions: Transaction[]) => void,
+  onDegraded?: (error: unknown) => void
 ) => {
   const transactionsQuery = query(
     collection(db, 'transactions'),
-    where('pocketId', '==', pocketId)
+    where('pocketId', '==', pocketId),
+    orderBy('date', 'desc'),
+    firestoreLimit(APP_LIMITS.dashboardTransactionLimit)
   );
 
   return createSubscription<Transaction[]>({
@@ -875,6 +1054,7 @@ export const subscribeToTransactions = (
     },
     onDataErrorFallback: () => [],
     callback,
+    onDegraded,
   });
 };
 
@@ -887,12 +1067,12 @@ export const leavePocket = async (pocketId: string, userUid: string): Promise<vo
     const pocketDoc = await getDoc(pocketRef);
     
     if (!pocketDoc.exists()) {
-      throw new Error('Pocket not found');
+      return;
     }
     
     const pocketData = parsePocketDocument(pocketDoc, pocketId);
     if (!pocketData) {
-      throw new Error('Pocket not found');
+      return;
     }
     
     // More robust membership check - allow leaving even if not in participants list
@@ -941,7 +1121,8 @@ export const leavePocket = async (pocketId: string, userUid: string): Promise<vo
 };
 
 /**
- * Soft-deletes a pocket and marks associated transactions as deleted.
+ * Soft-deletes a pocket. Related transactions are hidden through pocket state and
+ * physically removed later by the scheduled cleanup job to avoid large client fan-out writes.
  */
 export const deletePocket = async (pocketId: string, userUid: string): Promise<void> => {
   try {
@@ -949,12 +1130,16 @@ export const deletePocket = async (pocketId: string, userUid: string): Promise<v
     const pocketDoc = await getDoc(pocketRef);
     
     if (!pocketDoc.exists()) {
-      throw new Error('Pocket not found');
+      return;
     }
     
     const pocketData = parsePocketDocument(pocketDoc, pocketId);
     if (!pocketData) {
-      throw new Error('Pocket not found');
+      return;
+    }
+
+    if (pocketData.deleted) {
+      return;
     }
     
     // Check if user is a participant
@@ -964,20 +1149,6 @@ export const deletePocket = async (pocketId: string, userUid: string): Promise<v
     if (!isParticipant || userRole !== 'provider') {
       throw new Error('Only the provider can delete this pocket');
     }
-    
-    // Delete all transactions associated with the pocket
-    const transactionsQuery = query(
-      collection(db, 'transactions'),
-      where('pocketId', '==', pocketId)
-    );
-    const transactionsSnapshot = await getDocs(transactionsQuery);
-    
-    // Delete transactions in batches (Firestore allows max 500 operations per batch)
-    const deletePromises = transactionsSnapshot.docs.map(transactionDoc => 
-      updateDoc(transactionDoc.ref, { deleted: true, deletedAt: new Date() })
-    );
-    
-    await Promise.all(deletePromises);
     
     // Mark the pocket as deleted (soft delete for safety)
     await updateDoc(pocketRef, {
@@ -1009,7 +1180,8 @@ export const deletePocket = async (pocketId: string, userUid: string): Promise<v
  */
 export const subscribeToPocket = (
   pocketId: string,
-  callback: (pocket: Pocket | null) => void
+  callback: (pocket: Pocket | null) => void,
+  onDegraded?: (error: unknown) => void
 ) => {
   const pocketDocRef = doc(db, 'pockets', pocketId);
 
@@ -1024,6 +1196,7 @@ export const subscribeToPocket = (
     },
     onDataErrorFallback: () => null,
     callback,
+    onDegraded,
   });
 };
 

@@ -28,6 +28,13 @@ const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const cleanupTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_E2E_SMOKE === 'true') {
+      setUser(null);
+      setUserProfile(null);
+      setLoading(false);
+      return;
+    }
+
     // Set a timeout to prevent infinite loading
     authTimeoutRef.current = setTimeout(() => {
       logger.warn('Authentication timeout - setting loading to false');

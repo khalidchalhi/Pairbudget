@@ -3,6 +3,11 @@ export const APP_LIMITS = {
   orphanedRedirectDelayMs: 500,
   orphanedReauthRedirectDelayMs: 1_000,
   maxTransactionAmount: 1_000_000,
+  maxPocketParticipants: 2,
+  dashboardTransactionLimit: 50,
+  transactionPageSize: 20,
+  maxClientReadDocuments: 500,
+  exportMaxRows: 500,
   userNameCacheTtlMs: 5 * 60 * 1000,
 } as const;
 

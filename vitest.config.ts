@@ -6,9 +6,15 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     globals: true,
-    include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
+    include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'functions/test/**/*.test.ts'],
     coverage: {
       reporter: ['text', 'html'],
+      thresholds: {
+        statements: 55,
+        branches: 40,
+        functions: 60,
+        lines: 55,
+      },
     },
   },
   resolve: {

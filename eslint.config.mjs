@@ -1,6 +1,14 @@
 import nextConfig from "eslint-config-next";
 
 const eslintConfig = [
+  {
+    ignores: [
+      ".next/**",
+      "coverage/**",
+      "functions/lib/**",
+      "test-results/**",
+    ],
+  },
   ...nextConfig,
   {
     rules: {

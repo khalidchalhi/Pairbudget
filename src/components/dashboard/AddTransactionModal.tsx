@@ -11,6 +11,7 @@ interface TransactionFormData {
   category: string;
   description: string;
   amount: string;
+  clientMutationId: string;
 }
 
 interface AddTransactionModalProps {
@@ -24,6 +25,7 @@ interface AddTransactionModalProps {
 }
 
 const DESCRIPTION_MAX = 500;
+const createClientMutationId = () => crypto.randomUUID();
 
 const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
   isOpen, onClose, initialType, onSubmit, isSubmitting, canAddFunds, canAddExpenses,
@@ -32,11 +34,19 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
   const tC = useTranslations('common');
 
   const [formData, setFormData] = useState<TransactionFormData>({
-    type: initialType, category: '', description: '', amount: '',
+    type: initialType, category: '', description: '', amount: '', clientMutationId: createClientMutationId(),
   });
 
   useEffect(() => {
-    if (isOpen) setFormData({ type: initialType, category: '', description: '', amount: '' });
+    if (isOpen) {
+      setFormData({
+        type: initialType,
+        category: '',
+        description: '',
+        amount: '',
+        clientMutationId: createClientMutationId(),
+      });
+    }
   }, [isOpen, initialType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -48,7 +58,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
     <MobileModal
       isOpen={isOpen}
       onClose={onClose}
-      title={formData.type === 'fund' ? 'Add Funds' : 'Record Expense'}
+      title={formData.type === 'fund' ? tT('addFunds') : tT('recordExpense')}
     >
       <form id="add-tx-form" onSubmit={handleSubmit}>
         <div className="modal-body">
@@ -59,20 +69,20 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                 className={`tt-btn ${formData.type === 'fund' ? 'active' : ''}`}
                 onClick={() => setFormData(prev => ({ ...prev, type: 'fund' }))}
               >
-                Add Funds
+                {tT('addFunds')}
               </button>
               <button
                 type="button"
                 className={`tt-btn ${formData.type === 'expense' ? 'active' : ''}`}
                 onClick={() => setFormData(prev => ({ ...prev, type: 'expense' }))}
               >
-                Record Expense
+                {tT('recordExpense')}
               </button>
             </div>
           )}
 
           <div className="field">
-            <label htmlFor="tx-amount" className="field-label">Amount</label>
+            <label htmlFor="tx-amount" className="field-label">{tT('csv.amount')}</label>
             <input
               id="tx-amount" type="number" step="0.01" required
               value={formData.amount}
@@ -83,12 +93,12 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
           </div>
 
           <div className="field">
-            <label htmlFor="tx-desc" className="field-label">Description</label>
+            <label htmlFor="tx-desc" className="field-label">{tT('csv.description')}</label>
             <input
               id="tx-desc" type="text" required maxLength={DESCRIPTION_MAX}
               value={formData.description}
               onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              placeholder={formData.type === 'fund' ? 'Monthly funding' : 'Grocery shopping'}
+              placeholder={formData.type === 'fund' ? tT('fundPlaceholder') : tT('expensePlaceholder')}
               className="input-base"
             />
             <p style={{ marginTop: '.4rem', fontSize: '.7rem', color: 'var(--text-faint)', textAlign: 'right' }}>
@@ -98,14 +108,14 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
 
           {formData.type === 'expense' && (
             <div className="field">
-              <label htmlFor="tx-cat" className="field-label">Category</label>
+              <label htmlFor="tx-cat" className="field-label">{tT('csv.category')}</label>
               <select
                 id="tx-cat" required
                 value={formData.category}
                 onChange={(e) => setFormData(prev => ({ ...prev, category: e.target.value }))}
                 className="input-base"
               >
-                <option value="">Select a category</option>
+                <option value="">{tT('selectCategory')}</option>
                 {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>

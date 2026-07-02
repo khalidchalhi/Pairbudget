@@ -7,6 +7,15 @@ type RateLimitOptions = {
 
 const requestLog = new Map<string, number[]>();
 
+/**
+ * UX-only throttle for accidental repeated actions.
+ *
+ * This limiter is intentionally in-memory and client-side. It improves the
+ * interface for double-clicks, but it is not a production abuse-control
+ * boundary because it resets on refresh and can be bypassed by direct SDK/API
+ * calls. Real abuse controls must live in Firestore rules, Firebase Auth,
+ * App Check, or trusted Cloud Functions.
+ */
 export const enforceRateLimit = ({
   key,
   windowMs,

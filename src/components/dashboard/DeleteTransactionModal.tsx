@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useTranslations } from 'next-intl';
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from '@/components/icons';
 import MobileModal from '@/components/ui/MobileModal';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { Transaction } from '@/types';

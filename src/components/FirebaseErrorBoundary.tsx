@@ -9,7 +9,7 @@ import {
 } from '@/lib/firebase';
 import { logger } from '@/lib/logger';
 import { cleanupAllSubscriptions, getSubscriptionStats } from '@/services/pocketService';
-import { Activity, AlertTriangle, Monitor, RefreshCw, RotateCcw, Zap } from 'lucide-react';
+import { Activity, AlertTriangle, Monitor, RefreshCw, RotateCcw, Zap } from '@/components/icons';
 
 interface Props {
   children: ReactNode;
@@ -237,6 +237,7 @@ class FirebaseErrorBoundary extends Component<Props, State> {
       const healthState = getSubscriptionHealthState();
       const isInternalAssertion = error.message?.includes('INTERNAL ASSERTION FAILED');
       const errorId = error.message?.match(/ID: (ca9|b815)/)?.[1];
+      const canShowDiagnostics = process.env.NODE_ENV !== 'production';
       
       return (
         <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)', padding: '1rem' }}>
@@ -248,10 +249,14 @@ class FirebaseErrorBoundary extends Component<Props, State> {
               <h2 className="t-head" style={{ fontSize: '1.4rem', marginBottom: '.5rem' }}>Database Connection Issue</h2>
 
               {isInternalAssertion && (
-                <div className="alert alert-error" style={{ marginBottom: '1rem', textAlign: 'left' }}>
+                <div className="alert alert-warning" style={{ marginBottom: '1rem', textAlign: 'left' }}>
                   <div>
-                    <p style={{ fontWeight: 700 }}>Internal Assertion Failure {errorId && `(ID: ${errorId})`}</p>
-                    <p style={{ fontSize: '.75rem', marginTop: '.2rem' }}>Subscription state corrupted — automatic recovery in progress</p>
+                    <p style={{ fontWeight: 700 }}>Connection recovery in progress</p>
+                    <p style={{ fontSize: '.75rem', marginTop: '.2rem' }}>
+                      {canShowDiagnostics && errorId
+                        ? `Diagnostic ID: ${errorId}`
+                        : 'The app is refreshing its live connection.'}
+                    </p>
                   </div>
                 </div>
               )}
@@ -295,13 +300,15 @@ class FirebaseErrorBoundary extends Component<Props, State> {
                 <button onClick={() => this.handleManualRecovery('reload')} className="btn btn-ghost" style={{ width: '100%' }}>
                   <Monitor size={14} /> <span>Reload Page</span>
                 </button>
-                <button onClick={this.toggleDiagnostics} className="btn btn-ghost btn-sm" style={{ width: '100%' }}>
-                  <Activity size={13} /> <span>{showDiagnostics ? 'Hide' : 'Show'} Diagnostics</span>
-                </button>
+                {canShowDiagnostics && (
+                  <button onClick={this.toggleDiagnostics} className="btn btn-ghost btn-sm" style={{ width: '100%' }}>
+                    <Activity size={13} /> <span>{showDiagnostics ? 'Hide' : 'Show'} Diagnostics</span>
+                  </button>
+                )}
               </div>
             )}
 
-            {showDiagnostics && (
+            {canShowDiagnostics && showDiagnostics && (
               <div style={{ marginTop: '1.5rem', padding: '1.25rem', background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 'var(--r)' }}>
                 <h3 className="t-head" style={{ fontSize: '.95rem', marginBottom: '.85rem', display: 'flex', alignItems: 'center', gap: '.4rem' }}>
                   <Activity size={14} /> System Diagnostics

@@ -12,6 +12,8 @@
     "filter": "تصفية",
     "export": "تصدير",
     "language": "اللغة",
+    "close": "إغلاق",
+    "closeDialog": "إغلاق النافذة",
     "signOut": "تسجيل الخروج",
     "morning": "صباح الخير",
     "afternoon": "مساء الخير",
@@ -127,7 +129,27 @@
     }
   },
   "dashboard": {
+    "brand": "بير بدجت",
     "welcome": "مرحباً",
+    "sharedPocket": "جيب مشترك",
+    "memberCount": "{count, plural, one {# عضو} other {# أعضاء}}",
+    "offlineBanner": "أنت غير متصل. قد تكون البيانات الأخيرة غير محدثة حتى يعود الاتصال.",
+    "degradedBanner": "تواجه التحديثات المباشرة مشكلة. يمكنك المتابعة بينما يعيد PairBudget المحاولة في الخلفية.",
+    "signOutError": "فشل تسجيل الخروج. يرجى المحاولة مرة أخرى.",
+    "loading": {
+      "authenticating": "جاري التحقق...",
+      "budget": "جاري تحميل ميزانيتك...",
+      "verifying": "جاري التحقق من بيانات الدخول...",
+      "settingUp": "جاري تجهيز لوحة التحكم...",
+      "redirecting": "جاري التحويل...",
+      "loginRedirect": "جاري إعادتك إلى صفحة تسجيل الدخول"
+    },
+    "permission": {
+      "deletedTitle": "هذا الجيب لم يعد متاحاً",
+      "deletedBody": "تم حذف هذا الجيب أو أرشفته. اختر جيباً آخر أو أنشئ جيباً جديداً.",
+      "notParticipantTitle": "لم يعد لديك وصول إلى هذا الجيب",
+      "notParticipantBody": "تغيرت عضويتك أو دورك. أدِر الجيوب للمتابعة."
+    },
     "role": {
       "provider": "مزود",
       "spender": "منفق"
@@ -158,7 +180,7 @@
       "leavePocket": "مغادرة الجيب",
       "leavePocketDesc": "الخروج من هذا الجيب",
       "exportData": "تصدير بياناتي",
-      "exportDataDesc": "تنزيل ملفك ومعاملاتك",
+      "exportDataDesc": "تنزيل ملفك والمعاملات التي أنشأتها",
       "exportDataSuccess": "تم تجهيز ملف التصدير.",
       "exportDataError": "فشل تصدير البيانات.",
       "deleteAccount": "حذف الحساب",
@@ -175,7 +197,10 @@
     "pocketManagement": {
       "title": "إدارة الجيب",
       "description": "تحتاج لمغادرة هذا الجيب؟ يمكنك دائماً إنشاء واحد جديد أو الانضمام لآخر.",
-      "leavePocket": "مغادرة الجيب"
+      "leavePocket": "مغادرة الجيب",
+      "leaveConfirmTitle": "هل تريد مغادرة هذا الجيب؟",
+      "leaveConfirmBody": "ستفقد الوصول إلى هذا الجيب وجميع معاملاته. يمكنك الانضمام لاحقاً عبر رابط دعوة.",
+      "leaveError": "فشل مغادرة الجيب. يرجى المحاولة مرة أخرى."
     },
     "members": "أعضاء",
     "loadingPockets": "جاري تحميل الجيوب...",
@@ -183,7 +208,14 @@
     "youAreThe": "أنت",
     "modals": {
       "selectPocket": "اختيار الجيب",
+      "switchPocket": "تبديل الجيب",
       "pocketSelectionMoved": "تم نقل اختيار الجيب إلى صفحة مخصصة"
+    },
+    "invite": {
+      "body": "شارك هذا الرابط مع شريكك ليتمكن من الانضمام إلى الجيب.",
+      "linkLabel": "رابط الدعوة",
+      "copyLink": "نسخ رابط الدعوة",
+      "codeLabel": "رمز الدعوة"
     },
     "pocket": {
       "noPocketSelected": "لم يتم اختيار جيب",
@@ -208,9 +240,14 @@
     "addFunds": "إضافة أموال",
     "recordExpense": "تسجيل مصروف",
     "addExpense": "إضافة مصروف",
+    "addError": "فشل إضافة المعاملة. يرجى المحاولة مرة أخرى.",
+    "descriptionTooLong": "يجب أن يكون الوصف 500 حرف أو أقل.",
+    "fundPlaceholder": "تمويل شهري",
+    "expensePlaceholder": "تسوق البقالة",
+    "selectCategory": "اختر فئة",
     "fund": "تمويل",
     "expense": "مصروف",
-    "exportData": "تصدير البيانات",
+    "exportData": "تصدير CSV المصفى",
     "totalFunds": "إجمالي التمويل",
     "totalExpenses": "إجمالي المصروف",
     "netBalance": "الرصيد الصافي",
@@ -220,7 +257,11 @@
     "overspent": "تجاوز الإنفاق",
     "filterType": "النوع",
     "filterCategory": "الفئة",
+    "dateFrom": "من",
+    "dateTo": "إلى",
     "toggleFilters": "تبديل عوامل التصفية",
+    "loadError": "تعذر تحميل المعاملات",
+    "retry": "إعادة المحاولة",
     "noTransactionsHelp": "ابدأ بإضافة أموال أو تسجيل مصروفات من لوحة التحكم.",
     "backToDashboard": "العودة إلى لوحة التحكم",
     "loadingMore": "جاري التحميل...",
@@ -249,12 +290,15 @@
     }
   },
   "mobileNav": {
+    "label": "التنقل السفلي",
     "home": "الرئيسية",
     "pockets": "الجيوب",
     "add": "إضافة",
     "history": "السجل",
     "settings": "الإعدادات",
     "profile": "الملف الشخصي",
+    "addTransaction": "إضافة معاملة",
+    "closeAddMenu": "إغلاق قائمة إضافة معاملة",
     "addFunds": "إضافة أموال",
     "addFundsDesc": "إضافة مال إلى الجيب",
     "addExpense": "إضافة مصروف",
@@ -272,7 +316,12 @@
   "pocketSetup": {
     "title": "إعداد جيبك",
     "subtitle": "أنشئ ميزانية جديدة أو انضم لميزانية موجودة",
+    "firstPocketSubtitle": "أنشئ ميزانية مشتركة جديدة أو انضم إلى جيب شريكك.",
     "managePockets": "إدارة جيوبك",
+    "myPockets": "جيوبي",
+    "manageCount": "{count, plural, one {# جيب نشط} other {# جيوب نشطة}} - اختر واحداً لفتح لوحة التحكم",
+    "signedInAs": "تم تسجيل الدخول باسم",
+    "stepPocket": "الخطوة 2 من 3 - جيبك",
     "manageSubtitle": "اعرض وأدر جميع جيوب الميزانية الموجودة لديك",
     "yourPockets": "جيوبك",
     "noPocketsYet": "لا توجد جيوب بعد",
@@ -283,11 +332,54 @@
     "deleteConfirmText": "اكتب 'DELETE' للتأكيد",
     "deleteSuccess": "تم حذف الجيب بنجاح",
     "deleteError": "فشل في حذف الجيب",
+    "deletePocketNamed": "حذف {name}",
     "unauthorized": "غير مخول لحذف هذا الجيب",
     "backToDashboard": "العودة للوحة التحكم",
+    "createNew": "إنشاء جديد",
+    "createNewPocket": "إنشاء جيب جديد",
+    "newPocket": "جيب جديد",
+    "selectPocket": "اختيار جيب",
+    "createPocket": "إنشاء الجيب",
+    "createError": "فشل إنشاء الجيب",
     "joinExisting": "الانضمام لموجود",
+    "joinPocket": "الانضمام إلى الجيب",
+    "joinError": "تعذر الانضمام إلى الجيب الآن.",
     "inviteCode": "رمز الدعوة",
-    "enterInviteCode": "أدخل رمز الدعوة الذي تم مشاركته معك"
+    "inviteCodeInvalid": "يجب أن يتكون رمز الدعوة من 6 أحرف أو أرقام.",
+    "enterInviteCode": "أدخل رمز الدعوة الذي تم مشاركته معك",
+    "pocketName": "اسم الجيب",
+    "pocketNamePlaceholder": "مثال: ميزانية العائلة، صندوق السفر",
+    "nameMin": "يجب أن يكون اسم الجيب {min} أحرف على الأقل.",
+    "nameMax": "يجب أن يكون اسم الجيب {max} حرفاً أو أقل.",
+    "yourRole": "دورك",
+    "balance": "الرصيد",
+    "memberCount": "{count, plural, one {# عضو} other {# أعضاء}}",
+    "openDashboard": "فتح لوحة التحكم",
+    "status": {
+      "active": "نشط",
+      "overdrawn": "مكشوف"
+    },
+    "roles": {
+      "provider": {
+        "name": "مزود",
+        "desc": "يمول الجيب ويدير الميزانية"
+      },
+      "spender": {
+        "name": "منفق",
+        "desc": "يسجل المشتريات والمصروفات"
+      }
+    }
+  },
+  "joinInvite": {
+    "invalidTitle": "رابط الدعوة غير صالح",
+    "invalidBody": "رابط الدعوة غير صالح أو انتهت صلاحيته. اطلب من شريكك إرسال رابط جديد.",
+    "goDashboard": "الذهاب إلى لوحة التحكم",
+    "kicker": "الانضمام إلى جيب",
+    "title": "تمت دعوتك!",
+    "body": "انضم إلى الجيب المشترك باستخدام الرمز <code></code> واختر دورك.",
+    "yourRole": "دورك",
+    "joinPocket": "الانضمام إلى الجيب",
+    "joinError": "تعذر الانضمام إلى الجيب الآن."
   },
   "legal": {
     "terms": {
@@ -328,6 +420,12 @@
     "successLanguage": "تم تحديث اللغة",
     "errorName": "فشل تحديث الاسم",
     "errorLanguage": "فشل تحديث اللغة",
+    "deleteAccount": "حذف الحساب",
+    "deleteAccountDesc": "حذف ملفك وبياناتك نهائياً",
+    "deleteWarning": "سيؤدي هذا إلى حذف ملفك ومعاملاتك وعضوياتك في الجيوب.",
+    "cannotUndo": "لا يمكن التراجع عن هذا الإجراء.",
+    "deleteConfirmLabel": "اكتب DELETE للتأكيد",
+    "deleteError": "فشل حذف الحساب.",
     "back": "العودة إلى لوحة التحكم",
     "nameMinLength": "يجب أن يتكون الاسم من حرفين على الأقل",
     "nameMaxLength": "يجب ألا يتجاوز الاسم 40 حرفاً"

@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Check, X } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { Check, PocketCardIcon, X } from '@/components/icons';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { formatCurrency } from '@/lib/utils';
 import { Pocket } from '@/types';
@@ -15,14 +15,12 @@ interface MobilePocketSheetProps {
   onSelect: (pocket: Pocket) => Promise<void>;
 }
 
-const WalletIcon = () => (
-  <svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2" /><path d="M1 10h22" /></svg>
-);
-
 const MobilePocketSheet: React.FC<MobilePocketSheetProps> = ({
   isOpen, onClose, pockets, currentPocketId, onSelect,
 }) => {
   const locale = useLocale();
+  const tDashboard = useTranslations('dashboard');
+  const tCommon = useTranslations('common');
   const { userProfile } = useAuthStore();
   const [loadingId, setLoadingId] = React.useState<string | null>(null);
 
@@ -46,20 +44,20 @@ const MobilePocketSheet: React.FC<MobilePocketSheetProps> = ({
         type="button"
         className="sheet-overlay"
         onClick={onClose}
-        aria-label="Close"
+        aria-label={tCommon('close')}
         style={{ border: 'none', cursor: 'pointer' }}
       />
       <div className="sheet">
         <div className="sheet-handle" />
         <div className="sheet-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span className="sheet-title">Switch Pocket</span>
-          <button type="button" onClick={onClose} className="modal-close" aria-label="Close">
+          <span className="sheet-title">{tDashboard('modals.switchPocket')}</span>
+          <button type="button" onClick={onClose} className="modal-close" aria-label={tCommon('close')}>
             <X size={16} />
           </button>
         </div>
         <div className="sheet-body">
           {pockets.length === 0 ? (
-            <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem 0' }}>No pockets found.</p>
+            <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem 0' }}>{tDashboard('noPocketsAvailable')}</p>
           ) : (
             pockets.map(pocket => {
               const isCurrent = pocket.id === currentPocketId;
@@ -72,11 +70,11 @@ const MobilePocketSheet: React.FC<MobilePocketSheetProps> = ({
                   disabled={!!loadingId}
                   className={`sheet-row ${isCurrent ? 'active' : ''}`}
                 >
-                  <div className="sheet-row-ico"><WalletIcon /></div>
+                  <div className="sheet-row-ico"><PocketCardIcon /></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="sheet-row-name">{pocket.name}</div>
                     <div className="sheet-row-sub">
-                      {pocket.participants.length} member{pocket.participants.length !== 1 ? 's' : ''} · {formatCurrency(pocket.balance, { locale, currency: userProfile?.preferredCurrency })}
+                      {tDashboard('memberCount', { count: pocket.participants.length })} · {formatCurrency(pocket.balance, { locale, currency: userProfile?.preferredCurrency })}
                     </div>
                   </div>
                   {isLoading ? (

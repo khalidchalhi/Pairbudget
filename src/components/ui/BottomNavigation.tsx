@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { useTranslations } from 'next-intl';
-import { ArrowDownRight, ArrowUpRight, History, Home, Layers, Plus, User } from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, History, Home, Layers, Plus, User } from '@/components/icons';
 
 interface BottomNavigationProps {
   activeTab: string;
@@ -30,7 +30,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
         <>
           <button
             type="button"
-            aria-label="Close"
+            aria-label={tNav('closeAddMenu')}
             className="sheet-overlay"
             onClick={() => setShowAddMenu(false)}
             style={{ border: 'none', cursor: 'pointer' }}
@@ -38,7 +38,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
           <div className="sheet">
             <div className="sheet-handle" />
             <div className="sheet-head">
-              <span className="sheet-title">Add transaction</span>
+              <span className="sheet-title">{tNav('addTransaction')}</span>
             </div>
             <div className="sheet-body">
               {canAddFunds && (
@@ -76,7 +76,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
         </>
       )}
 
-      <nav className="bnav" aria-label="Bottom navigation">
+      <nav className="bnav" aria-label={tNav('label')}>
         <button type="button" className={`bnav-item ${activeTab === 'home' ? 'active' : ''}`} onClick={() => onTabChange('home')}>
           <Home size={18} />
           <span>{tNav('home')}</span>

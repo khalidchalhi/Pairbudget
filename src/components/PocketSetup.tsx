@@ -15,16 +15,12 @@ import CreatePocketForm from '@/components/pocket-setup/CreatePocketForm';
 import JoinPocketForm from '@/components/pocket-setup/JoinPocketForm';
 import PocketList from '@/components/pocket-setup/PocketList';
 import DeletePocketModal from '@/components/pocket-setup/DeletePocketModal';
-import { ChevronRight, Home, Plus, UserPlus } from 'lucide-react';
+import { ChevronRight, Home, PairBudgetMark, Plus, UserPlus } from '@/components/icons';
 
 interface PocketSetupProps {
   onSuccess?: () => void;
   isModal?: boolean;
 }
-
-const LogoMark = () => (
-  <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z" /><path d="M2 17l10 5 10-5" /><path d="M2 12l10 5 10-5" /></svg>
-);
 
 const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false }) => {
   const router = useRouter();
@@ -91,11 +87,11 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
       if (onSuccess) onSuccess();
       else router.push(`/${locale}/dashboard`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to create pocket');
+      setError(err instanceof Error ? err.message : t('createError'));
     } finally {
       setLoading(false);
     }
-  }, [user, userProfile, setUserProfile, setCurrentPocket, locale, router, onSuccess]);
+  }, [user, userProfile, setUserProfile, setCurrentPocket, locale, router, onSuccess, t]);
 
   const handleJoinPocket = useCallback(async (code: string, role: UserRole) => {
     if (!user || !userProfile) return;
@@ -103,7 +99,7 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
     setError('');
     try {
       const pocket = await joinPocket(code, user.uid, role);
-      if (!pocket) throw new Error('Unable to join pocket right now.');
+      if (!pocket) throw new Error(t('joinError'));
       await addPocketToUser(user.uid, pocket.id);
       const updatedPocketIds = [...(userProfile.pocketIds || []), pocket.id];
       setUserProfile({ ...userProfile, currentPocketId: pocket.id, pocketIds: updatedPocketIds });
@@ -111,11 +107,11 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
       if (onSuccess) onSuccess();
       else router.push(`/${locale}/dashboard`);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to join pocket');
+      setError(err instanceof Error ? err.message : t('joinError'));
     } finally {
       setLoading(false);
     }
-  }, [user, userProfile, setUserProfile, setCurrentPocket, locale, router, onSuccess]);
+  }, [user, userProfile, setUserProfile, setCurrentPocket, locale, router, onSuccess, t]);
 
   const handleSelectPocket = useCallback(async (pocket: Pocket) => {
     if (!user || !userProfile) return;
@@ -171,11 +167,11 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
     return (
       <div style={{ padding: '1.5rem' }}>
         <div className="tab-toggle">
-          <button onClick={() => setMode('create')} disabled={loading} className={`tt-btn ${mode === 'create' ? 'active' : ''}`}>
-            <Plus size={14} /> Create New
+          <button type="button" onClick={() => setMode('create')} disabled={loading} className={`tt-btn ${mode === 'create' ? 'active' : ''}`}>
+            <Plus size={14} /> {t('createNew')}
           </button>
-          <button onClick={() => setMode('join')} disabled={loading} className={`tt-btn ${mode === 'join' ? 'active' : ''}`}>
-            <UserPlus size={14} /> Join Existing
+          <button type="button" onClick={() => setMode('join')} disabled={loading} className={`tt-btn ${mode === 'join' ? 'active' : ''}`}>
+            <UserPlus size={14} /> {t('joinExisting')}
           </button>
         </div>
         {mode === 'create'
@@ -193,20 +189,20 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
       {/* Nav */}
       <nav className="nav">
         <button type="button" className="nav-logo" onClick={() => router.push(`/${locale}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
-          <div className="nav-mark"><LogoMark /></div>
+          <div className="nav-mark"><PairBudgetMark /></div>
           <span className="nav-name">{tNav('pairbudget')}</span>
         </button>
         <div className="nav-spacer" />
         <div className="nav-right">
-          <span className="nav-user">Signed in as <strong>{userName}</strong></span>
+          <span className="nav-user">{t('signedInAs')} <strong>{userName}</strong></span>
           <LanguageSelector />
           {userPockets.length > 0 && (
-            <button onClick={() => router.push(`/${locale}/dashboard`)} className="btn btn-ghost btn-sm">
+            <button type="button" onClick={() => router.push(`/${locale}/dashboard`)} className="btn btn-ghost btn-sm">
               <Home size={14} />
               <span>{t('backToDashboard')}</span>
             </button>
           )}
-          <button onClick={handleSignOut} className="btn btn-ghost btn-sm">
+          <button type="button" onClick={handleSignOut} className="btn btn-ghost btn-sm">
             {tCommon('signOut')}
           </button>
         </div>
@@ -226,16 +222,16 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
             <div className="step-dot done" /><div className="step-line" />
             <div className="step-dot" />
           </div>
-          <span className="setup-kicker">Step 2 of 3 — Your Pocket</span>
-          <h1 className="setup-h">Setup Your Pocket</h1>
-          <p className="setup-sub">Create a new shared budget or join your partner&apos;s pocket.</p>
+          <span className="setup-kicker">{t('stepPocket')}</span>
+          <h1 className="setup-h">{t('title')}</h1>
+          <p className="setup-sub">{t('firstPocketSubtitle')}</p>
 
           <div className="tab-toggle">
-            <button onClick={() => setMode('create')} disabled={loading} className={`tt-btn ${mode === 'create' ? 'active' : ''}`}>
-              <Plus size={14} /> Create New
+            <button type="button" onClick={() => setMode('create')} disabled={loading} className={`tt-btn ${mode === 'create' ? 'active' : ''}`}>
+              <Plus size={14} /> {t('createNew')}
             </button>
-            <button onClick={() => setMode('join')} disabled={loading} className={`tt-btn ${mode === 'join' ? 'active' : ''}`}>
-              <UserPlus size={14} /> Join Existing
+            <button type="button" onClick={() => setMode('join')} disabled={loading} className={`tt-btn ${mode === 'join' ? 'active' : ''}`}>
+              <UserPlus size={14} /> {t('joinExisting')}
             </button>
           </div>
 
@@ -249,12 +245,12 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
         <div className="pockets-inner">
           <div className="page-top-row">
             <div>
-              <span className="pt-eye">My Pockets</span>
+              <span className="pt-eye">{t('myPockets')}</span>
               <div className="pt-title">{t('managePockets')}</div>
-              <div className="pt-sub">{userPockets.length} active pocket{userPockets.length === 1 ? '' : 's'} · Select one to open dashboard</div>
+              <div className="pt-sub">{t('manageCount', { count: userPockets.length })}</div>
             </div>
-            <button onClick={() => setMode('create')} className="btn btn-primary">
-              <Plus size={15} /> New Pocket
+            <button type="button" onClick={() => setMode('create')} className="btn btn-primary">
+              <Plus size={15} /> {t('newPocket')}
             </button>
           </div>
 
@@ -274,8 +270,8 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
           {mode === 'join' && (
             <div className="card card-padded" style={{ marginBottom: '1.5rem', maxWidth: 560 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-                <h3 className="t-head" style={{ fontSize: '1.1rem' }}>Join Existing</h3>
-                <button type="button" onClick={() => setMode('manage')} className="modal-close" aria-label="Close">
+                <h3 className="t-head" style={{ fontSize: '1.1rem' }}>{t('joinExisting')}</h3>
+                <button type="button" onClick={() => setMode('manage')} className="modal-close" aria-label={tCommon('close')}>
                   <ChevronRight size={16} />
                 </button>
               </div>

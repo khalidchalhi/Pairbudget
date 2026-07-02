@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import FocusLock from 'react-focus-lock';
-import { AlertTriangle, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Trash2, X } from '@/components/icons';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { useTranslations } from 'next-intl';
 import { Pocket } from '@/types';

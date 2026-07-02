@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowLeft, Mail, Trash2, User } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Mail, Trash2, User } from '@/components/icons';
 import { useAuthStore } from '@/store/authStore';
 import { deleteUserAccountAndData, updateUserProfile } from '@/services/authService';
 import { usePocketStore } from '@/store/pocketStore';
@@ -91,7 +91,7 @@ const Profile: React.FC = () => {
       router.replace(`/${locale}`);
     } catch (err) {
       logger.error('Error deleting account', { error: err });
-      setDeleteError(err instanceof Error ? err.message : 'Failed to delete account.');
+      setDeleteError(err instanceof Error ? err.message : t('deleteError'));
       setDeleteLoading(false);
     }
   };
@@ -194,8 +194,8 @@ const Profile: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '.65rem' }}>
               <AlertTriangle size={18} style={{ color: 'var(--red)' }} />
               <div>
-                <p style={{ fontFamily: 'var(--f-body)', fontWeight: 700, color: 'var(--red)' }}>Delete Account</p>
-                <p style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>Permanently remove your profile and data</p>
+                <p style={{ fontFamily: 'var(--f-body)', fontWeight: 700, color: 'var(--red)' }}>{t('deleteAccount')}</p>
+                <p style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>{t('deleteAccountDesc')}</p>
               </div>
             </div>
             <span style={{ color: 'var(--red)', fontSize: '1.2rem' }}>{showDeleteSection ? '−' : '+'}</span>
@@ -204,13 +204,13 @@ const Profile: React.FC = () => {
           {showDeleteSection && (
             <div style={{ padding: '0 1.4rem 1.4rem', borderTop: '1px solid var(--red-border)', paddingTop: '1rem' }}>
               <p style={{ fontSize: '.85rem', color: 'var(--text-muted)', marginBottom: '.85rem' }}>
-                This will remove your profile, transactions, and pocket memberships. <strong>This cannot be undone.</strong>
+                {t('deleteWarning')} <strong>{t('cannotUndo')}</strong>
               </p>
 
               {deleteError && <div className="alert alert-error" style={{ marginBottom: '.85rem' }}>{deleteError}</div>}
 
               <div className="field">
-                <label htmlFor="delete-confirm" className="field-label">Type DELETE to confirm</label>
+                <label htmlFor="delete-confirm" className="field-label">{t('deleteConfirmLabel')}</label>
                 <input
                   id="delete-confirm"
                   type="text"
