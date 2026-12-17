@@ -1,6 +1,9 @@
 'use client';
 
 import Link from 'next/link';
+import { useContext, useLayoutEffect, useRef } from 'react';
+import { animate } from 'motion/mini';
+import { easeOut, TrackPage, useReduced } from '@/components/ui/Motion';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -32,6 +35,31 @@ export default function WorkspaceNavigation({ page, entry }: WorkspaceNavigation
   const t = useTranslations('mobileNav');
   const tCommon = useTranslations('common');
   const tDashboard = useTranslations('dashboard');
+  const header = useRef<HTMLElement>(null);
+  const trackPage = useContext(TrackPage);
+  const minimize = useReduced();
+
+  // Each route owns a new header. Measure both destinations in its current language and width.
+  useLayoutEffect(() => {
+    const workspace = header.current?.parentElement;
+    if (!workspace) return;
+    const from = trackPage(page);
+    if (!from || from === page || minimize) return;
+    const order = ['home', 'history', 'pockets', 'profile'];
+    const direction = Math.sign(order.indexOf(page) - order.indexOf(from)) * (locale === 'ar' ? -1 : 1);
+    const main = workspace.querySelector('main');
+    const slide = main && animate(main, {
+      transform: ['translateX(' + direction * 10 + 'px)', 'none'], opacity: [.72, 1],
+    }, { duration: .2, ease: easeOut });
+    const nav = Array.from(workspace.querySelectorAll('nav')).find(node => node.offsetWidth);
+    const old = nav?.querySelector('[data-page="' + from + '"]')?.getBoundingClientRect();
+    const marker = nav?.querySelector<HTMLElement>('.tab-marker');
+    const rect = marker?.getBoundingClientRect();
+    const move = old && marker && rect?.width && animate(marker, {
+      transform: ['translateX(' + (old.left - rect.left) + 'px) scaleX(' + old.width / rect.width + ')', 'none'],
+    }, { duration: .25, ease: easeOut });
+    return () => { slide?.cancel(); if (move) move.cancel(); };
+  }, [locale, minimize, page, trackPage]);
 
   async function handleSignOut() {
     try {
@@ -50,7 +78,7 @@ export default function WorkspaceNavigation({ page, entry }: WorkspaceNavigation
 
   return (
     <>
-    <header className="workspace-bar">
+    <header className="workspace-bar" ref={header}>
       <div className="workspace-bar-inner">
         <Link className="workspace-brand nav-logo" href={`/${locale}/dashboard`}>
           <span className="nav-mark" aria-hidden="true"><PairBudgetMark /></span>
@@ -58,7 +86,8 @@ export default function WorkspaceNavigation({ page, entry }: WorkspaceNavigation
         </Link>
         <nav className="workspace-links" aria-label={t('label')}>
           {destinations.map(({ key, route, icon: Icon }) => (
-            <Link key={key} href={'/' + locale + route} aria-current={page === key ? 'page' : undefined}>
+            <Link key={key} data-page={key} href={'/' + locale + route} aria-current={page === key ? 'page' : undefined}>
+              {page === key && <span aria-hidden="true" className="tab-marker" />}
               <Icon size={17} aria-hidden="true" />
               {t(key)}
             </Link>
@@ -66,10 +95,10 @@ export default function WorkspaceNavigation({ page, entry }: WorkspaceNavigation
         </nav>
         <div className="workspace-account">
           <LanguageSelector />
-          <Link className="workspace-icon workspace-profile-link" href={`/${locale}/profile`} aria-label={t('profile')} aria-current={page === 'profile' ? 'page' : undefined} title={t('profile')}>
+          <Link className="workspace-icon workspace-profile-link" href={`/${locale}/profile`} aria-label={t('profile')} aria-current={page === 'profile' ? 'page' : undefined}>
             <User size={18} aria-hidden="true" />
           </Link>
-          <button type="button" className="workspace-icon" onClick={handleSignOut} aria-label={tCommon('signOut')} title={tCommon('signOut')}>
+          <button type="button" className="workspace-icon" onClick={handleSignOut} aria-label={tCommon('signOut')}>
             <LogOut size={18} aria-hidden="true" />
           </button>
         </div>

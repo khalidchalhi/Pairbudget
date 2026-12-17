@@ -37,6 +37,12 @@
     "signUp": "Sign Up",
     "email": "Email",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordLength": "12+ characters",
+    "passwordCase": "Upper and lowercase",
+    "passwordDigit": "Number",
+    "passwordSymbol": "Symbol",
     "confirmPassword": "Confirm Password",
     "name": "Full Name",
     "preferredLanguage": "Preferred Language",
@@ -98,6 +104,8 @@
     "headline": "One budget for the two of you",
     "preview": {
       "activity": "Recent activity",
+      "breakdown": "Breakdown",
+      "remaining": "Remaining",
       "caption": "Example pocket",
       "funding": "Monthly funding",
       "groceries": "Groceries",
@@ -233,6 +241,7 @@
       "body": "Share this link with your partner so they can join the pocket.",
       "linkLabel": "Invite Link",
       "copyLink": "Copy invite link",
+      "copied": "Link copied",
       "codeLabel": "Invite Code"
     },
     "pocket": {
@@ -258,6 +267,8 @@
     "adjustFilters": "Try adjusting your filters to see more results.",
     "noTransactionsRecorded": "No transactions have been recorded yet.",
     "clearFilters": "Clear Filters",
+    "filtersCleared": "Filters cleared",
+    "undo": "Undo",
     "addFunds": "Add Funds",
     "recordExpense": "Record Expense",
     "addExpense": "Add Expense",

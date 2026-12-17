@@ -21,6 +21,8 @@ import { logger } from '@/lib/logger';
 import { useLoadUserNames } from '@/hooks/useLoadUserNames';
 import { toast } from 'sonner';
 import MobilePocketSheet from '@/components/ui/MobilePocketSheet';
+import { BalanceMeter } from '@/components/ui/Motion';
+import { motion } from 'motion/react';
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, ChevronDown, Download, Layers, LogOut, PairBudgetMark, Plus, Receipt, Share2, Users,
 } from '@/components/icons';
@@ -323,15 +325,15 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
               <div className="balance-primary" data-money={moneyTone(currentBalance)}>
                 <PairBudgetMark className="balance-mark" size={176} aria-hidden="true" />
                 <h2 id="balance-heading">{tDashboard('stats.currentBalance')}</h2>
-                <p style={figureWidth(balanceLabel)}><bdi>{balanceLabel}</bdi></p>
+                <p style={figureWidth(balanceLabel)}>
+                  <motion.bdi key={balanceLabel} initial={{ opacity: .65, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+                    {balanceLabel}
+                  </motion.bdi>
+                </p>
                 <small>{tDashboard(currentBalance >= 0 ? 'stats.availableToSpend' : 'stats.overBudget')}</small>
               </div>
               <div className="balance-breakdown">
-                {totalFunds > 0 && (
-                  <div className="balance-meter" aria-hidden="true">
-                    <span style={{ inlineSize: spentShare + '%' }} />
-                  </div>
-                )}
+                {totalFunds > 0 && <BalanceMeter spent={spentShare} />}
                 <dl className="balance-totals">
                   <div data-money="positive">
                     <dt><ArrowUpRight size={15} aria-hidden="true" /> {tDashboard('stats.totalFunded')}</dt>
@@ -354,13 +356,13 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
             </div>
 
             {recentTransactions.length === 0 ? (
-              <div className="empty-panel">
+              <motion.div className="empty-panel" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
                 <h3>{tDashboard('recentTransactions.noTransactions')}</h3>
                 <p>{tDashboard('recentTransactions.noTransactionsDesc')}</p>
                 <button type="button" className="btn btn-primary" onClick={() => handleAddTransaction(canAddExpenses ? 'expense' : 'fund')}>
                   {tDashboard('recentTransactions.addTransaction')}
                 </button>
-              </div>
+              </motion.div>
             ) : (
               recentTransactions.map((t) => (
                 <TransactionCard

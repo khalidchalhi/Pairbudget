@@ -61,8 +61,20 @@ test.describe('shared pocket lifecycle', () => {
       await phone.getByRole('textbox', { name: 'Search' }).fill('Weekly');
       await expect(phone.getByText('December household money', { exact: true })).not.toBeVisible();
       await expect(phone.getByText('Weekly groceries', { exact: true })).toBeVisible();
+      await phone.getByRole('button', { name: 'Clear Filters' }).click();
+      await expect(phone.getByText('December household money', { exact: true })).toBeVisible();
+      await phone.getByRole('button', { name: 'Undo' }).click();
+      await expect(phone.getByRole('textbox', { name: 'Search' })).toHaveValue('Weekly');
 
       const entryActions = phone.getByLabel('Actions for Weekly groceries');
+      const row = phone.locator('.tx-row').filter({ hasText: 'Weekly groceries' });
+      const touch = { pointerType: 'touch', pointerId: 1, isPrimary: true, clientY: 60 };
+      await row.dispatchEvent('pointerdown', { ...touch, clientX: 200 });
+      await row.dispatchEvent('pointermove', { ...touch, clientX: 130 });
+      await row.dispatchEvent('pointerup', { ...touch, clientX: 110 });
+      await expect(phone.getByRole('button', { name: 'Edit transaction' })).toBeVisible();
+      await phone.keyboard.press('Escape');
+      await expect(phone.getByRole('button', { name: 'Edit transaction' })).toBeHidden();
       await entryActions.focus();
       await entryActions.press('Enter');
       await expect(phone.getByRole('button', { name: 'Edit transaction' })).toBeVisible();

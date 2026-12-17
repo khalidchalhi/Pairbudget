@@ -26,8 +26,6 @@ const MobilePocketSheet: React.FC<MobilePocketSheetProps> = ({
   const [loadingId, setLoadingId] = React.useState<string | null>(null);
   const [failed, setFailed] = React.useState(false);
 
-  if (!isOpen) return null;
-
   const handleSelect = async (pocket: Pocket) => {
     if (pocket.id === currentPocketId) { onClose(); return; }
     if (loadingId) return;

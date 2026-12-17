@@ -6,6 +6,8 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { AlertTriangle, Download, Globe, Trash2, User as UserIcon } from '@/components/icons';
+import { Disclosure, InputProgress } from '@/components/ui/Motion';
+import { motion } from 'motion/react';
 import WorkspaceNavigation from '@/components/WorkspaceNavigation';
 import { useAuthStore } from '@/store/authStore';
 import { deleteUserAccountAndData, updateUserProfile } from '@/services/authService';
@@ -205,10 +207,10 @@ const Profile: React.FC = () => {
                 <p style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>{t('deleteAccountDesc')}</p>
               </div>
             </div>
-            <span aria-hidden="true">{showDeleteSection ? '−' : '+'}</span>
+            <span className="disclosure-symbol" aria-hidden="true"><motion.i initial={false} animate={{ rotate: showDeleteSection ? 0 : 90 }} /></span>
           </button>
 
-          {showDeleteSection && (
+          <Disclosure open={showDeleteSection}>
             <div className="profile-danger-fields">
               <p style={{ fontSize: '.85rem', color: 'var(--text-muted)', marginBottom: '.85rem' }}>
                 {t('deleteWarning')} <strong>{t('cannotUndo')}</strong>
@@ -228,6 +230,7 @@ const Profile: React.FC = () => {
                   className="input-base"
                   style={{ textAlign: 'center', fontFamily: 'var(--f-head)', letterSpacing: '.1em' }}
                 />
+                <InputProgress value={deleteConfirm} confirmation />
               </div>
 
               <div className="field">
@@ -250,7 +253,7 @@ const Profile: React.FC = () => {
                 )}
               </button>
             </div>
-          )}
+          </Disclosure>
         </div>
       </main>
     </div>

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Disclosure } from '@/components/ui/Motion';
 import MobileModal from '@/components/ui/MobileModal';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { EXPENSE_CATEGORIES, Transaction } from '@/types';
@@ -94,7 +95,7 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
           />
         </div>
 
-        {formData.type === 'expense' && (
+        <Disclosure open={formData.type === 'expense'}>
           <div className="field">
             <label htmlFor="edit-cat" className="field-label">{tT('csv.category')}</label>
             <select
@@ -107,7 +108,7 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
               {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
-        )}
+        </Disclosure>
       </div>
 
       <div className="modal-footer">

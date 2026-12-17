@@ -1,6 +1,8 @@
 'use client';
 
 import React from 'react';
+import { motion } from 'motion/react';
+import { easeOut, useReduced } from '@/components/ui/Motion';
 import { ArrowRight, PairBudgetMark, Trash2 } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { formatCurrency, formatDate, moneyTone } from '@/lib/utils';
@@ -20,15 +22,18 @@ interface PocketListProps {
 const PocketList: React.FC<PocketListProps> = ({
   pockets, onSelect, onDelete, userId, currentPocketId, locale, preferredCurrency, isLoading,
 }) => {
+  const minimize = useReduced();
   const t = useTranslations('pocketSetup');
 
   return (
     <ul className="pocket-list">
-      {pockets.map((pocket) => {
+      {pockets.map((pocket, index) => {
         const tone = moneyTone(pocket.balance);
         const current = pocket.id === currentPocketId;
         return (
-          <li key={pocket.id} className="pocket-list-row">
+          <motion.li key={pocket.id} className="pocket-list-row" layout={minimize ? false : 'position'}
+            initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: .2, ease: easeOut, delay: Math.min(index, 4) * .035 }}>
             <span className="pocket-list-icon" aria-hidden="true"><PairBudgetMark size={22} /></span>
             <div className="pocket-list-info">
               <h2 dir="auto" id={`pocket-${pocket.id}`}>{pocket.name}</h2>
@@ -55,7 +60,7 @@ const PocketList: React.FC<PocketListProps> = ({
                 {t('openDashboard')} <ArrowRight size={16} className="directional" aria-hidden="true" />
               </button>
             </div>
-          </li>
+          </motion.li>
         );
       })}
     </ul>

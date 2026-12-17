@@ -5,6 +5,7 @@ import { Message, UserPlus } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import RoleSelector from '@/components/pocket-setup/RoleSelector';
+import { InputProgress } from '@/components/ui/Motion';
 import { UserRole } from '@/types';
 
 interface JoinPocketFormProps {
@@ -56,6 +57,7 @@ const JoinPocketForm: React.FC<JoinPocketFormProps> = ({ onSubmit, isSubmitting,
               style={{ textTransform: 'uppercase', letterSpacing: '.1em', textAlign: 'center', fontFamily: 'var(--f-head)' }}
             />
           </div>
+          <InputProgress value={inviteCode} />
           {codeError && <p style={{ marginTop: '.4rem', fontSize: '.75rem', color: 'var(--red)' }}>{codeError}</p>}
         </div>
 

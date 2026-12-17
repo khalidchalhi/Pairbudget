@@ -17,6 +17,17 @@ PairBudget is a shared household ledger for two people. Organize each screen aro
 - Pocket management lists names, members, balances, and actions in rows. Profile puts account and language preferences side by side on desktop and stacks them on mobile.
 - Use the spacing and geometry tokens in [globals.css](src/app/globals.css). Maintain 44 px interactive targets, keyboard focus, right-to-left layouts, and reduced-motion support.
 
+## Motion
+
+Use [Motion for React](https://motion.dev/docs/react) for interactive transitions. The shared settings and components live in [Motion.tsx](src/components/ui/Motion.tsx). The headline uses a CSS mask so it starts with the first paint.
+
+- In the homepage example, the counter runs once. Switching to Breakdown keeps the same categories in place and reveals bars showing each share of the original funding.
+- Real balances always display the recorded amount. Only the example counter interpolates numbers. The dashboard animates the meter and the arrival of the new value.
+- A short spring moves the selected tab and settles rows after a swipe. Swipe toward the start of the line to open the same actions available on the three-dot button. The gesture never commits a transaction.
+- Undo restores cleared filters. Existing confirmation and permission checks control changes to the ledger. Progress under the confirmation field follows the exact text required.
+- Desktop dialogs open in place. Phone sheets rise from the bottom. Exiting content is inert, and the menu stays clear of the mobile navigation.
+- Honor reduced motion on first load and when the device setting changes. Pointer effects are reserved for a mouse. Keep keyboard access and right-to-left gestures available.
+
 ## Design references
 
 - Clario shows how a public page can explain a financial app using a product preview. PairBudget uses its own sample household ledger in a wide preview below the headline. [Clario on Dribbble](https://dribbble.com/shots/26831302-Clario-home-page)

@@ -37,6 +37,12 @@
     "signUp": "إنشاء حساب",
     "email": "البريد الإلكتروني",
     "password": "كلمة المرور",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
+    "passwordLength": "12 حرفًا على الأقل",
+    "passwordCase": "أحرف كبيرة وصغيرة",
+    "passwordDigit": "رقم",
+    "passwordSymbol": "رمز",
     "confirmPassword": "تأكيد كلمة المرور",
     "name": "الاسم الكامل",
     "preferredLanguage": "اللغة المفضلة",
@@ -98,6 +104,8 @@
     "headline": "ميزانية واحدة لكما",
     "preview": {
       "activity": "النشاط الأخير",
+      "breakdown": "التوزيع",
+      "remaining": "المتبقي",
       "caption": "مثال لجيب",
       "funding": "تمويل شهري",
       "groceries": "البقالة",
@@ -233,6 +241,7 @@
       "body": "شارك هذا الرابط مع شريكك ليتمكن من الانضمام إلى الجيب.",
       "linkLabel": "رابط الدعوة",
       "copyLink": "نسخ رابط الدعوة",
+      "copied": "تم نسخ الرابط",
       "codeLabel": "رمز الدعوة"
     },
     "pocket": {
@@ -258,6 +267,8 @@
     "adjustFilters": "جرب تعديل المرشحات لرؤية المزيد من النتائج.",
     "noTransactionsRecorded": "لم يتم تسجيل أي معاملات بعد.",
     "clearFilters": "مسح المرشحات",
+    "filtersCleared": "تم مسح المرشحات",
+    "undo": "تراجع",
     "addFunds": "إضافة أموال",
     "recordExpense": "تسجيل مصروف",
     "addExpense": "إضافة مصروف",

@@ -4,14 +4,16 @@ import React, { useEffect, useState } from 'react';
 import nextDynamic from 'next/dynamic';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
-import { useFormatter, useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import FirebaseStatus from '@/components/FirebaseStatus';
 import LanguageSelector from '@/components/LanguageSelector';
 import { isFirebaseConfigured } from '@/lib/firebase-init';
-import { moneyTone } from '@/lib/utils';
+import LandingHero from '@/components/LandingHero';
+import { motion } from 'motion/react';
+import { easeOut } from '@/components/ui/Motion';
 import { setUserLocale } from '@/i18n/locale';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, LockIcon, PairBudgetMark, Receipt, RefreshCw, Users } from '@/components/icons';
+import { LockIcon, PairBudgetMark, RefreshCw, Users } from '@/components/icons';
 
 const AuthForm = nextDynamic(() => import('@/components/AuthForm'));
 
@@ -22,7 +24,6 @@ export default function HomePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const locale = useLocale();
-  const format = useFormatter();
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
   const [showAuth, setShowAuth] = useState(false);
 
@@ -79,13 +80,6 @@ export default function HomePage() {
     setAuthMode(mode);
     setShowAuth(true);
   };
-  const example = [
-    { label: t('preview.funding'), amount: 3600 },
-    { label: t('preview.groceries'), amount: -235 },
-    { label: t('preview.bills'), amount: -1200 },
-  ];
-  const exampleBalance = example.reduce((sum, entry) => sum + entry.amount, 0);
-  const currency = (value: number) => format.number(value, { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 });
   const features = [
     { key: 'twoPersonFocus', icon: Users },
     { key: 'realTimeSync', icon: RefreshCw },
@@ -107,61 +101,20 @@ export default function HomePage() {
         </div>
       </header>
       <main>
-        <section className="landing-hero">
-          <div className="landing-intro">
-            <h1>{t('headline')}</h1>
-            <div className="landing-intro-cta">
-              <p>{t('heroDescription')}</p>
-              <button type="button" className="btn btn-primary btn-lg" onClick={() => openAuth('signup')}>
-                {tNav('getStarted')} <ArrowRight className="directional" size={18} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-
-          <div className="landing-demo">
-            <PairBudgetMark className="landing-demo-fold" aria-hidden="true" />
-            <figure className="preview-ledger">
-              <figcaption>
-                <span className="preview-caption-icon"><PairBudgetMark size={17} aria-hidden="true" /></span>
-                <span>{t('pocket.familyBudget')} <small>{t('preview.caption')}</small></span>
-                <Users size={20} className="preview-members" aria-hidden="true" />
-              </figcaption>
-              <div className="preview-sheet">
-                <div className="preview-balance">
-                  <p>{t('pocket.balance')}</p>
-                  <bdi data-money={moneyTone(exampleBalance)}>{currency(exampleBalance)}</bdi>
-                  <div className="balance-meter" aria-hidden="true"><span style={{ inlineSize: '40%' }} /></div>
-                </div>
-                <div className="preview-activity">
-                  <h2><Receipt size={16} aria-hidden="true" /> {t('preview.activity')}</h2>
-                  <ul className="preview-entries">
-                    {example.map(({ label, amount }) => (
-                      <li key={label} data-money={moneyTone(amount)}>
-                        <span className="preview-direction" aria-hidden="true">
-                          {amount > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-                        </span>
-                        <span>{label}</span>
-                        <bdi>{amount > 0 ? '+' : '−'}{currency(Math.abs(amount))}</bdi>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </figure>
-          </div>
-        </section>
+        <LandingHero onStart={() => openAuth('signup')} />
 
         <section className="landing-features">
           <h2>{t('features.title')}</h2>
           <div className="landing-feature-grid">
-            {features.map(({key, icon: Icon}) => (
-              <div key={key}>
+            {features.map(({key, icon: Icon}, index) => (
+              <motion.div key={key} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '0px 0px 48px' }} transition={{ duration: .32, delay: index * .055, ease: easeOut }}>
                 <Icon size={22} aria-hidden="true" />
                 <div>
                   <h3>{t('features.' + key + '.title')}</h3>
                   <p>{t('features.' + key + '.description')}</p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </section>

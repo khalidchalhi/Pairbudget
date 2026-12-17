@@ -6,12 +6,19 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { signIn, signUp } from '@/services/authService';
 import { clearAuthCache } from '@/lib/utils';
-import { ArrowRight, ChevronLeft, Eye, EyeOff, Globe, Lock, Mail, PairBudgetMark, User } from '@/components/icons';
+import { ArrowRight, Check, ChevronLeft, Eye, EyeOff, Globe, Lock, Mail, PairBudgetMark, User } from '@/components/icons';
+import { motion } from 'motion/react';
+import { IconSwap } from '@/components/ui/Motion';
 import LoadingSpinner from './LoadingSpinner';
 import WaitingOverlay from './ui/WaitingOverlay';
 import { logger } from '@/lib/logger';
 
-const PASSWORD_POLICY_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,}$/;
+const passwordRules = [
+  ['passwordLength', (value: string) => value.length >= 12],
+  ['passwordCase', (value: string) => /[a-z]/.test(value) && /[A-Z]/.test(value)],
+  ['passwordDigit', (value: string) => /\d/.test(value)],
+  ['passwordSymbol', (value: string) => /[^A-Za-z0-9]/.test(value)],
+] as const;
 
 interface AuthFormProps {
   mode: 'login' | 'signup';
@@ -73,7 +80,7 @@ export default function AuthForm({ mode, onToggleMode, onBack }: AuthFormProps) 
 
     if (mode === 'signup' && !agreeToTerms) { setError(t('errors.acceptTerms')); return; }
     if (mode === 'signup' && formData.password !== formData.confirmPassword) { setError(t('errors.passwordMismatch')); return; }
-    if (mode === 'signup' && !PASSWORD_POLICY_REGEX.test(formData.password)) { setError(t('errors.passwordPolicy')); return; }
+    if (mode === 'signup' && !passwordRules.every(([, test]) => test(formData.password))) { setError(t('errors.passwordPolicy')); return; }
     if (!formData.email.trim()) { setError(t('errors.emailRequired')); return; }
     if (!formData.password.trim()) { setError(t('errors.passwordRequired')); return; }
     if (mode === 'signup' && !formData.name.trim()) { setError(t('errors.nameRequired')); return; }
@@ -134,7 +141,9 @@ export default function AuthForm({ mode, onToggleMode, onBack }: AuthFormProps) 
 
       {/* Right form panel */}
       <main className="signin-right">
-        <div className="auth-box">
+        <motion.div key={mode} className="auth-box"
+          initial={{ opacity: 0, x: (mode === 'login' ? -12 : 12) * (locale === 'ar' ? -1 : 1) }}
+          animate={{ opacity: 1, x: 0 }}>
           <h1 className="auth-title">
             {mode === 'login' ? t('signIn') : t('signUp')}
           </h1>
@@ -217,13 +226,32 @@ export default function AuthForm({ mode, onToggleMode, onBack }: AuthFormProps) 
                   type={showPassword ? 'text' : 'password'} id="auth-password" name="password" placeholder="••••••••" required
                   value={formData.password} onChange={handleInputChange}
                   className="input-base with-icon"
-                  style={{ paddingRight: '2.5rem' }}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  aria-describedby={mode === 'signup' ? 'password-rules' : undefined}
+                  style={{ paddingInlineEnd: '3rem' }}
                 />
                 <button type="button" onClick={() => setShowPassword(!showPassword)}
-                  style={{ position: 'absolute', right: '.85rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-faint)', cursor: 'pointer', display: 'flex' }}>
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  aria-label={t(showPassword ? 'hidePassword' : 'showPassword')} aria-controls="auth-password" className="password-visibility">
+                  <IconSwap state={showPassword}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</IconSwap>
                 </button>
               </div>
+              {mode === 'signup' && (
+                <ul className="password-rules" id="password-rules">
+                  {passwordRules.map(([key, test]) => {
+                    const met = test(formData.password);
+                    return (
+                      <li key={key} data-met={met}>
+                        <span aria-hidden="true">
+                          <motion.span initial={false} animate={{ opacity: met ? 1 : 0, scale: met ? 1 : .7 }}>
+                            <Check size={13} />
+                          </motion.span>
+                        </span>
+                        {t(key)}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
 
             {mode === 'signup' && (
@@ -235,11 +263,11 @@ export default function AuthForm({ mode, onToggleMode, onBack }: AuthFormProps) 
                     type={showConfirmPassword ? 'text' : 'password'} id="auth-confirmPassword" name="confirmPassword" placeholder="••••••••" required
                     value={formData.confirmPassword} onChange={handleInputChange}
                     className="input-base with-icon"
-                    style={{ paddingRight: '2.5rem' }}
+                    autoComplete="new-password" style={{ paddingInlineEnd: '3rem' }}
                   />
                   <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    style={{ position: 'absolute', right: '.85rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-faint)', cursor: 'pointer', display: 'flex' }}>
-                    {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    aria-label={t(showConfirmPassword ? 'hidePassword' : 'showPassword')} aria-controls="auth-confirmPassword" className="password-visibility">
+                    <IconSwap state={showConfirmPassword}>{showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}</IconSwap>
                   </button>
                 </div>
               </div>
@@ -274,7 +302,7 @@ export default function AuthForm({ mode, onToggleMode, onBack }: AuthFormProps) 
               {mode === 'login' ? t('signUp') : t('signIn')}
             </button>
           </div>
-        </div>
+        </motion.div>
       </main>
 
       <WaitingOverlay

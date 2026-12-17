@@ -37,6 +37,12 @@
     "signUp": "S'inscrire",
     "email": "E-mail",
     "password": "Mot de passe",
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
+    "passwordLength": "12 caractères minimum",
+    "passwordCase": "Majuscule et minuscule",
+    "passwordDigit": "Chiffre",
+    "passwordSymbol": "Symbole",
     "confirmPassword": "Confirmer le mot de passe",
     "name": "Nom complet",
     "preferredLanguage": "Langue préférée",
@@ -98,6 +104,8 @@
     "headline": "Un budget pour vous deux",
     "preview": {
       "activity": "Activité récente",
+      "breakdown": "Répartition",
+      "remaining": "Disponible",
       "caption": "Exemple de poche",
       "funding": "Versement mensuel",
       "groceries": "Courses",
@@ -233,6 +241,7 @@
       "body": "Partagez ce lien avec votre partenaire pour qu'il puisse rejoindre la poche.",
       "linkLabel": "Lien d'invitation",
       "copyLink": "Copier le lien d'invitation",
+      "copied": "Lien copié",
       "codeLabel": "Code d'invitation"
     },
     "pocket": {
@@ -258,6 +267,8 @@
     "adjustFilters": "Essayez d'ajuster vos filtres pour voir plus de résultats.",
     "noTransactionsRecorded": "Aucune transaction n'a encore été enregistrée.",
     "clearFilters": "Effacer les filtres",
+    "filtersCleared": "Filtres effacés",
+    "undo": "Annuler",
     "addFunds": "Ajouter des fonds",
     "recordExpense": "Enregistrer une dépense",
     "addExpense": "Ajouter une dépense",

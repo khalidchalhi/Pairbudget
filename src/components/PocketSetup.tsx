@@ -10,7 +10,8 @@ import { logger } from '@/lib/logger';
 import { createPocket, deletePocket, getPocket, joinPocket } from '@/services/pocketService';
 import { getUserProfile, updateUserProfile } from '@/services/authService';
 import { Pocket, UserRole } from '@/types';
-import LoadingSpinner from '@/components/LoadingSpinner';
+import { LedgerSkeleton, TabMarker } from '@/components/ui/Motion';
+import { motion } from 'motion/react';
 import CreatePocketForm from '@/components/pocket-setup/CreatePocketForm';
 import JoinPocketForm from '@/components/pocket-setup/JoinPocketForm';
 import PocketList from '@/components/pocket-setup/PocketList';
@@ -23,6 +24,7 @@ interface PocketSetupProps {
 }
 
 const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false }) => {
+  const indicator = React.useId();
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations('pocketSetup');
@@ -145,24 +147,29 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
     }
   }, [confirmDeletePocket, user, userPockets, setUserProfile, t]);
 
-  if (isModal) {
-    return (
-      <div style={{ padding: '1.5rem' }}>
-        <div className="tab-toggle">
-          <button type="button" onClick={() => setMode('create')} disabled={loading} className={`tt-btn ${mode === 'create' ? 'active' : ''}`}>
-            <Plus size={14} /> {t('createNew')}
+  const setupForm = (
+    <>
+      <div className="tab-toggle">
+        {(['create', 'join'] as const).map(key => (
+          <button key={key} type="button" onClick={() => setMode(key)} disabled={loading}
+            aria-pressed={mode === key} className={mode === key ? 'tt-btn active' : 'tt-btn'}>
+            {mode === key && <TabMarker id={indicator} />}
+            {key === 'create' ? <Plus size={14} /> : <UserPlus size={14} />}
+            {t(key === 'create' ? 'createNew' : 'joinExisting')}
           </button>
-          <button type="button" onClick={() => setMode('join')} disabled={loading} className={`tt-btn ${mode === 'join' ? 'active' : ''}`}>
-            <UserPlus size={14} /> {t('joinExisting')}
-          </button>
-        </div>
+        ))}
+      </div>
+      <motion.div key={mode} initial={{ opacity: 0, x: (mode === 'join' ? 12 : -12) * (locale === 'ar' ? -1 : 1) }}
+        animate={{ opacity: 1, x: 0 }}>
         {mode === 'create'
           ? <CreatePocketForm onSubmit={handleCreatePocket} isSubmitting={loading} error={error} />
           : <JoinPocketForm onSubmit={handleJoinPocket} isSubmitting={loading} error={error} />
         }
-      </div>
-    );
-  }
+      </motion.div>
+    </>
+  );
+
+  if (isModal) return <div style={{ padding: '1.5rem' }}>{setupForm}</div>;
 
   return (
     <div className="workspace">
@@ -171,8 +178,7 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
       {/* Body */}
       {loadingPockets ? (
         <div className="setup-wrap workspace-setup" style={{ textAlign: 'center' }}>
-          <LoadingSpinner size="lg" className="mb-4" />
-          <p style={{ color: 'var(--text-muted)' }}>{tCommon('loading')}</p>
+          <LedgerSkeleton label={tCommon('loading')} count={3} />
         </div>
       ) : userPockets.length === 0 ? (
         // First-time setup
@@ -180,19 +186,7 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
           <h1 className="setup-h">{t('title')}</h1>
           <p className="setup-sub">{t('firstPocketSubtitle')}</p>
 
-          <div className="tab-toggle">
-            <button type="button" onClick={() => setMode('create')} disabled={loading} className={`tt-btn ${mode === 'create' ? 'active' : ''}`}>
-              <Plus size={14} /> {t('createNew')}
-            </button>
-            <button type="button" onClick={() => setMode('join')} disabled={loading} className={`tt-btn ${mode === 'join' ? 'active' : ''}`}>
-              <UserPlus size={14} /> {t('joinExisting')}
-            </button>
-          </div>
-
-          {mode === 'create'
-            ? <CreatePocketForm onSubmit={handleCreatePocket} isSubmitting={loading} error={error} />
-            : <JoinPocketForm onSubmit={handleJoinPocket} isSubmitting={loading} error={error} />
-          }
+          {setupForm}
         </main>
       ) : (
         // Manage existing pockets
@@ -216,18 +210,18 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
 
           <div className={mode === 'manage' ? 'pocket-workspace' : 'pocket-workspace with-form'}>
           {mode === 'create' && (
-            <div className="card card-padded pocket-form">
+            <motion.div className="card card-padded pocket-form" initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0 }}>
               <CreatePocketForm
                 onSubmit={handleCreatePocket}
                 isSubmitting={loading}
                 error={error}
                 onCancel={() => { setError(''); setMode('manage'); }}
               />
-            </div>
+            </motion.div>
           )}
 
           {mode === 'join' && (
-            <div className="card card-padded pocket-form">
+            <motion.div className="card card-padded pocket-form" initial={{ opacity: 0, y: 8, scale: .98 }} animate={{ opacity: 1, y: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
                 <h3 className="t-head" style={{ fontSize: '1.1rem' }}>{t('joinExisting')}</h3>
                 <button type="button" onClick={() => { setError(''); setMode('manage'); }} className="modal-close" aria-label={tCommon('close')}>
@@ -235,7 +229,7 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
                 </button>
               </div>
               <JoinPocketForm onSubmit={handleJoinPocket} isSubmitting={loading} error={error} />
-            </div>
+            </motion.div>
           )}
 
           <PocketList

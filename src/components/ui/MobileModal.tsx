@@ -3,6 +3,8 @@
 import React from 'react';
 import { X } from '@/components/icons';
 import FocusLock from 'react-focus-lock';
+import { AnimatePresence, motion, useIsPresent } from 'motion/react';
+import { easeOut } from '@/components/ui/Motion';
 import { useTranslations } from 'next-intl';
 
 interface MobileModalProps {
@@ -16,9 +18,11 @@ interface MobileModalProps {
   pending?: boolean;
 }
 
-const MobileModal: React.FC<MobileModalProps> = ({
-  isOpen, onClose, title, children, showCloseButton = true, pending = false,
+const DialogPanel: React.FC<MobileModalProps> = ({
+  onClose, title, children, showCloseButton = true, pending = false,
 }) => {
+  const isOpen = useIsPresent();
+  const [sheet] = React.useState(() => typeof window !== 'undefined' && window.matchMedia?.('(max-width: 640px)').matches);
   const tCommon = useTranslations('common');
   const titleId = React.useId();
 
@@ -40,17 +44,23 @@ const MobileModal: React.FC<MobileModalProps> = ({
     return () => { document.body.style.overflow = previous; };
   }, [isOpen]);
 
-  if (!isOpen) return null;
-
   return (
-    <div
-      className="modal-overlay"
-      onClick={pending ? undefined : onClose}
+    <motion.div
+      className="modal-overlay motion-overlay"
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+      transition={{ duration: isOpen ? .16 : .12, ease: easeOut }}
+      onClick={pending || !isOpen ? undefined : onClose}
+      inert={!isOpen}
+      aria-hidden={!isOpen}
     >
-      <FocusLock returnFocus autoFocus>
-        <dialog
+      <FocusLock returnFocus autoFocus disabled={!isOpen}>
+        <motion.dialog
           open
           className="modal-dialog"
+          initial={sheet ? { y: '100%' } : { y: 10, scale: .965 }}
+          animate={{ y: 0, scale: 1 }}
+          transition={{ duration: sheet ? .26 : .2, ease: easeOut }}
+          exit={{ y: sheet ? '100%' : 6, scale: sheet ? 1 : .98, transition: { duration: .15, ease: easeOut } }}
           aria-modal="true"
           aria-labelledby={titleId}
           aria-busy={pending}
@@ -65,10 +75,14 @@ const MobileModal: React.FC<MobileModalProps> = ({
             )}
           </div>
           {children}
-        </dialog>
+        </motion.dialog>
       </FocusLock>
-    </div>
+    </motion.div>
   );
 };
+
+const MobileModal: React.FC<MobileModalProps> = props => (
+  <AnimatePresence>{props.isOpen && <DialogPanel {...props} />}</AnimatePresence>
+);
 
 export default MobileModal;

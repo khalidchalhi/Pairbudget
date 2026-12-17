@@ -12,6 +12,8 @@ import { logger } from '@/lib/logger';
 import { APP_LIMITS } from '@/constants/config';
 import { EXPENSE_CATEGORIES, Transaction } from '@/types';
 import WorkspaceNavigation from '@/components/WorkspaceNavigation';
+import { Disclosure, IconSwap, LedgerSkeleton, TabMarker } from '@/components/ui/Motion';
+import { motion } from 'motion/react';
 import TransactionCard from '@/components/ui/TransactionCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import EditTransactionModal from '@/components/dashboard/EditTransactionModal';
@@ -51,6 +53,7 @@ export default function AllTransactionsPage() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [showFilters, setShowFilters] = useState(false);
+  const indicator = React.useId();
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -170,7 +173,23 @@ export default function AllTransactionsPage() {
     window.URL.revokeObjectURL(url);
   };
 
+  const resetToast = React.useId();
+  useEffect(() => () => { toast.dismiss(resetToast); }, [resetToast]);
   const clearFilters = () => {
+    toast(t('filtersCleared'), {
+      id: resetToast,
+      duration: 5000,
+      action: {
+        label: t('undo'),
+        onClick: () => {
+          setSearchTerm(searchTerm);
+          setFilterType(filterType);
+          setFilterCategory(filterCategory);
+          setDateFrom(dateFrom);
+          setDateTo(dateTo);
+        },
+      },
+    });
     setSearchTerm('');
     setFilterType('all');
     setFilterCategory('all');
@@ -286,8 +305,8 @@ export default function AllTransactionsPage() {
           </button>
         </header>
 
-        {!loading && !loadError && filteredTransactions.length > 0 && (
-          <section className="activity-summary" aria-label={t('visibleTotals')}>
+        {!loadError && (
+          <section className="activity-summary" aria-label={t('visibleTotals')} aria-busy={loading}>
             <h2>{t('visibleTotals')}</h2>
             <dl>
               {([
@@ -297,7 +316,11 @@ export default function AllTransactionsPage() {
               ] as const).map(([label, amount, tone]) => (
                 <div key={label} data-money={tone}>
                   <dt>{t(label)}</dt>
-                  <dd><bdi>{formatCurrency(amount, { locale, currency: preferredCurrency })}</bdi></dd>
+                  <dd>{loading ? <span className="summary-placeholder" aria-hidden="true" /> : (
+                    <motion.bdi initial={{ opacity: .5 }} animate={{ opacity: 1 }}>
+                      {formatCurrency(amount, { locale, currency: preferredCurrency })}
+                    </motion.bdi>
+                  )}</dd>
                 </div>
               ))}
             </dl>
@@ -314,6 +337,7 @@ export default function AllTransactionsPage() {
                   ['expense', 'expensesOnly'],
                 ] as const).map(([type, label]) => (
                   <button type="button" key={type} aria-pressed={filterType === type} onClick={() => setFilterType(type)}>
+                    {filterType === type && <TabMarker id={indicator} />}
                     {t(label)}
                   </button>
                 ))}
@@ -337,11 +361,11 @@ export default function AllTransactionsPage() {
                 aria-expanded={showFilters}
                 aria-controls={showFilters ? 'activity-filters' : undefined}
               >
-                <Filter size={16} aria-hidden="true" /> {t('filters')}
+                <IconSwap state={showFilters}>{showFilters ? <X size={16} /> : <Filter size={16} />}</IconSwap> {t('filters')}
               </button>
             </div>
 
-          {showFilters && (
+          <Disclosure open={showFilters}>
             <div className="ledger-filters" id="activity-filters">
               <div className="field" style={{ marginBottom: 0 }}>
                 <label htmlFor="filter-cat" className="field-label">{t('filterCategory')}</label>
@@ -375,12 +399,12 @@ export default function AllTransactionsPage() {
                 />
               </div>
             </div>
-          )}
+          </Disclosure>
 
           {hasFilters && (
             <div className="activity-results">
               <span role="status" style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
-                {filteredTransactions.length} {filteredTransactions.length === 1 ? t('transaction') : t('transactions')}
+                {loading ? tCommon('loading') : filteredTransactions.length + ' ' + (filteredTransactions.length === 1 ? t('transaction') : t('transactions'))}
               </span>
               <button type="button" onClick={clearFilters} className="btn btn-ghost btn-sm">
                 <X size={13} /> {t('clearFilters')}
@@ -399,12 +423,10 @@ export default function AllTransactionsPage() {
               </button>
             </div>
           ) : loading ? (
-            <div style={{ padding: '3rem 1.5rem' }}>
-              <LoadingSpinner size="lg" text={tCommon('loading')} />
-            </div>
+            <LedgerSkeleton label={tCommon('loading')} />
           ) : filteredTransactions.length > 0 ? (
             Array.from(entriesByDate, ([date, transactions]) => (
-              <div className="activity-day" key={date}>
+              <motion.div className="activity-day" key={date} initial={{ opacity: .45 }} animate={{ opacity: 1 }}>
                 <h2>{date}</h2>
                 {transactions.map(tx => (
                   <TransactionCard
@@ -418,10 +440,10 @@ export default function AllTransactionsPage() {
                     onDelete={canManageTransaction(tx) ? () => { setSelectedTransaction(tx); setShowDeleteModal(true); } : undefined}
                   />
                 ))}
-              </div>
+              </motion.div>
             ))
           ) : (
-            <div style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
               <h3 className="t-head" style={{ fontSize: '1rem', marginBottom: '.4rem' }}>
                 {hasFilters ? t('noTransactionsFound') : t('noTransactionsRecorded')}
               </h3>
@@ -438,7 +460,7 @@ export default function AllTransactionsPage() {
                   {t('backToDashboard')}
                 </button>
               </div>
-            </div>
+            </motion.div>
           )}
         </div>
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import '@fontsource-variable/dm-sans';
 import '@fontsource-variable/noto-sans-arabic';
 import "./globals.css";
+import "./motion.css";
 import AppToaster from '@/components/AppToaster';
 import FirebaseErrorBoundary from '@/components/FirebaseErrorBoundary';
 
