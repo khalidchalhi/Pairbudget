@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, PocketCardIcon, X } from '@/components/icons';
+import { Plus, PocketCardIcon } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import RoleSelector from '@/components/pocket-setup/RoleSelector';
@@ -11,15 +11,13 @@ interface CreatePocketFormProps {
   onSubmit: (name: string, role: UserRole) => Promise<void>;
   isSubmitting: boolean;
   error?: string;
-  onCancel?: () => void;
 }
 
 const NAME_MIN = 3;
 const NAME_MAX = 50;
 
-const CreatePocketForm: React.FC<CreatePocketFormProps> = ({ onSubmit, isSubmitting, error, onCancel }) => {
+const CreatePocketForm: React.FC<CreatePocketFormProps> = ({ onSubmit, isSubmitting, error }) => {
   const t = useTranslations('pocketSetup');
-  const tCommon = useTranslations('common');
   const [name, setName] = useState('');
   const [role, setRole] = useState<UserRole>('provider');
   const [nameError, setNameError] = useState('');
@@ -41,15 +39,6 @@ const CreatePocketForm: React.FC<CreatePocketFormProps> = ({ onSubmit, isSubmitt
 
   return (
     <div>
-      {onCancel && (
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-          <h3 className="t-head" style={{ fontSize: '1.1rem' }}>{t('createNewPocket')}</h3>
-          <button type="button" onClick={onCancel} className="modal-close" aria-label={tCommon('close')}>
-            <X size={16} />
-          </button>
-        </div>
-      )}
-
       {error && <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{error}</div>}
 
       <form onSubmit={handleSubmit}>

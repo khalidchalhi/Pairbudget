@@ -10,7 +10,7 @@ PairBudget is a real-time, mobile-first web app that lets two people manage shar
 
 ## Features
 
-- **Two roles** — Provider funds the pocket; Spender logs expenses. Both see the same live data.
+- **Two roles** — Both members can fund the pocket, record expenses and delete the pocket. Individual transaction permissions differ by role.
 - **Real-time sync** — Firestore listeners push changes instantly to both users.
 - **Invite system** — Share a 6-character code or link to bring your partner in.
 - **Multi-pocket** — Create or join multiple pockets and switch between them.
@@ -27,14 +27,14 @@ PairBudget is a real-time, mobile-first web app that lets two people manage shar
 
 | Layer | Choice |
 |---|---|
-| Framework | Next.js 16.2.10 (App Router, TypeScript) |
+| Framework | Next.js 16 (App Router, TypeScript) |
 | Styling | Tailwind CSS v4 |
 | State | Zustand |
 | Backend | Firebase Auth + Firestore |
 | Scheduled jobs | Firebase Cloud Functions v2 cleanup for soft-deleted data |
 | i18n | next-intl (en / fr / ar) |
 | Forms | React Hook Form |
-| Animations | Framer Motion |
+| Motion | CSS transitions with reduced-motion support |
 | Notifications | Sonner |
 | Monitoring | Sentry |
 | Tests | Vitest unit tests, Playwright e2e tests, GitHub Actions CI |
@@ -45,7 +45,8 @@ PairBudget is a real-time, mobile-first web app that lets two people manage shar
 
 ### Prerequisites
 
-- Node.js 20+ recommended for the app; Firebase Functions target Node.js 20
+- Node.js 22.13 or newer for the app. Firebase Functions target Node.js 22.
+- Java 25 or newer to run the Firestore emulator.
 - A [Firebase](https://console.firebase.google.com) project with **Authentication** (Email/Password) and **Firestore** enabled
 
 ### 1 — Clone and install
@@ -79,6 +80,8 @@ firebase deploy --only firestore:rules,firestore:indexes
 
 The canonical index manifest is [`firestore.indexes.json`](firestore.indexes.json). The data model, query map, and performance budget are documented in [`docs/data-model.md`](docs/data-model.md).
 
+Release the app and Rules together so both use the same invite, membership, and atomic balance updates. Existing pockets register their six-character codes when a member opens the invite dialog. The Functions configuration points to the existing audit and archival cleanup jobs.
+
 ### 4 — Run
 
 ```bash
@@ -88,6 +91,16 @@ npm run lint      # ESLint
 npm test          # unit tests (Vitest)
 npm run test:e2e  # end-to-end tests (Playwright)
 ```
+
+### Local Firebase verification
+
+Start the emulators with `npx firebase emulators:start --only auth,firestore --project demo-pairbudget`. Use a dedicated shell with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true` and `NEXT_PUBLIC_FIREBASE_PROJECT_ID=demo-pairbudget`. Set the six required client Firebase values to demo values, using the same project ID for the auth domain and storage bucket. The app connects to Authentication on port 9099 and Firestore on port 52514.
+
+With the app running in that shell, point `E2E_BASE_URL` at its local URL and run `npm run test:e2e:full` with `NEXT_PUBLIC_USE_FIREBASE_EMULATOR=true`. The shared-pocket test creates disposable users in the demo project. Run `npm run test:rules` for direct Firestore Rules coverage.
+
+## Design
+
+[Design guidelines](DESIGN.md) cover the palette, layout, type, and logo. [Brand board](docs/brand/board.png)
 
 ---
 
@@ -104,12 +117,12 @@ npm run test:e2e  # end-to-end tests (Playwright)
 | | Provider | Spender |
 |---|---|---|
 | Add funds | ✓ | ✓ |
-| Record expenses | — | ✓ |
+| Record expenses | ✓ | ✓ |
 | Edit any transaction | ✓ | own only |
 | Delete any transaction | ✓ | own only |
 | View full history | ✓ | ✓ |
 | Invite partners | ✓ | ✓ |
-| Delete pocket | ✓ | — |
+| Delete pocket | ✓ | ✓ |
 
 Transaction edit semantics:
 

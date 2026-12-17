@@ -6,6 +6,8 @@ const mockFirebaseSignOut = vi.fn();
 const mockUpdateProfile = vi.fn();
 
 const mockSetDoc = vi.fn();
+const mockBatchSet = vi.fn();
+const mockBatchCommit = vi.fn();
 const mockGetDoc = vi.fn();
 const mockGetDocs = vi.fn();
 const mockDoc = vi.fn((_db: unknown, collection: string, id: string) => ({ collection, id }));
@@ -34,7 +36,7 @@ vi.mock('firebase/firestore', () => ({
   deleteDoc: vi.fn(),
   setDocRef: vi.fn(),
   updateDoc: vi.fn(),
-  writeBatch: vi.fn(),
+  writeBatch: () => ({ set: mockBatchSet, commit: mockBatchCommit }),
   deleteField: vi.fn(),
 }));
 
@@ -115,11 +117,11 @@ describe('authService', () => {
 
     expect(result.user).toEqual(firebaseUser);
     expect(result.userProfile.name).toBe('Test User');
-    expect(mockSetDoc).toHaveBeenCalledWith(
+    expect(mockBatchSet).toHaveBeenCalledWith(
       { collection: 'users', id: 'u1' },
       expect.objectContaining({ email: 'test@example.com', name: 'Test User' })
     );
-    expect(mockSetDoc).toHaveBeenCalledWith(
+    expect(mockBatchSet).toHaveBeenCalledWith(
       { collection: 'publicUsers', id: 'u1' },
       { uid: 'u1', name: 'Test User' }
     );

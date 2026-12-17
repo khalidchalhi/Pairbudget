@@ -10,13 +10,17 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   addDoc,
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  increment,
   setDoc,
   Timestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 
 const PROJECT_ID = 'pairbudget-rules-test';
@@ -142,6 +146,59 @@ describe('firestore.rules', () => {
     await assertFails(getDoc(doc(authedDb(USER_C), 'transactions', TX_A)));
   });
 
+  function addEntry(uid: string, type: 'fund' | 'expense') {
+    const db = authedDb(uid);
+    const batch = writeBatch(db);
+    const clientMutationId = 'member-test-' + type;
+    const key = POCKET_A + '_' + uid + '_' + clientMutationId;
+    batch.set(doc(db, 'transactions', key), {
+      pocketId: POCKET_A, userId: uid, clientMutationId, mutationKey: key, type,
+      category: type === 'expense' ? 'Groceries' : '', description: 'Shared entry',
+      amount: 25, date: Timestamp.now(), createdAt: Timestamp.now(),
+    });
+    batch.update(doc(db, 'pockets', POCKET_A), {
+      balance: increment(type === 'fund' ? 25 : -25),
+      [type === 'fund' ? 'totalFunded' : 'totalSpent']: increment(25),
+      lastLedgerTransactionId: key,
+    });
+    return batch.commit();
+  }
+
+  it.each([USER_A, USER_B])('lets %s record funds and expenses with matching totals', async uid => {
+    await assertSucceeds(addEntry(uid, 'fund'));
+    await assertSucceeds(addEntry(uid, 'expense'));
+    const pocket = await getDoc(doc(authedDb(uid), 'pockets', POCKET_A));
+    expect(pocket.data()).toMatchObject({ balance: 100, totalFunded: 175, totalSpent: 75 });
+  });
+
+  const deletion = (uid: string) => ({ deleted: true, deletedBy: uid, deletedAt: Timestamp.now() });
+
+  it.each([USER_A, USER_B])('lets %s delete a pocket and prevents later writes', async uid => {
+    const pocket = doc(authedDb(uid), 'pockets', POCKET_A);
+    await assertFails(deleteDoc(pocket));
+    await assertFails(updateDoc(pocket, { ...deletion(uid), balance: 0 }));
+    await assertFails(updateDoc(pocket, deletion(USER_C)));
+    await assertFails(updateDoc(pocket, { deleted: true, deletedBy: uid }));
+    await assertSucceeds(updateDoc(pocket, deletion(uid)));
+    const partner = uid === USER_A ? USER_B : USER_A;
+    const other = doc(authedDb(partner), 'pockets', POCKET_A);
+    expect((await getDoc(other)).data()).toMatchObject({ deleted: true, deletedBy: uid });
+    await assertFails(updateDoc(other, deletion(partner)));
+    await assertFails(addEntry(partner, 'fund'));
+    await assertFails(addEntry(uid, 'expense'));
+  });
+
+  it('rejects outsiders even when they have a stale role or the pocket ID', async () => {
+    await getTestEnv().withSecurityRulesDisabled(async context => {
+      await updateDoc(doc(context.firestore(), 'pockets', POCKET_A), { ['roles.' + USER_C]: 'spender' });
+    });
+    await assertFails(updateDoc(doc(authedDb(USER_C), 'pockets', POCKET_A), deletion(USER_C)));
+    await assertFails(addEntry(USER_C, 'expense'));
+    await assertFails(addEntry(USER_C, 'fund'));
+    const guest = getTestEnv().unauthenticatedContext().firestore();
+    await assertFails(updateDoc(doc(guest, 'pockets', POCKET_A), deletion(USER_B)));
+  });
+
   it('blocks a spender from editing a provider transaction', async () => {
     await assertFails(updateDoc(doc(authedDb(USER_B), 'transactions', TX_A), {
       amount: 140,
@@ -150,10 +207,18 @@ describe('firestore.rules', () => {
   });
 
   it('allows a provider to edit a spender transaction', async () => {
-    await assertSucceeds(updateDoc(doc(authedDb(USER_A), 'transactions', TX_B), {
+    const db = authedDb(USER_A);
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'transactions', TX_B), {
       amount: 12,
       updatedAt: Timestamp.now(),
-    }));
+    });
+    batch.update(doc(db, 'pockets', POCKET_A), {
+      balance: increment(-2),
+      totalSpent: increment(2),
+      lastLedgerTransactionId: TX_B,
+    });
+    await assertSucceeds(batch.commit());
   });
 
   it('prevents transaction immutable field changes', async () => {
@@ -170,11 +235,57 @@ describe('firestore.rules', () => {
       deletedBy: USER_C,
     }));
 
-    await assertSucceeds(updateDoc(doc(authedDb(USER_A), 'transactions', TX_B), {
+    const db = authedDb(USER_A);
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'transactions', TX_B), {
       deleted: true,
       deletedAt: Timestamp.now(),
       deletedBy: USER_A,
+    });
+    batch.update(doc(db, 'pockets', POCKET_A), {
+      balance: increment(10),
+      totalSpent: increment(-10),
+      lastLedgerTransactionId: TX_B,
+    });
+    await assertSucceeds(batch.commit());
+  });
+
+  it('requires a matching pocket update for a monetary edit', async () => {
+    await assertFails(updateDoc(doc(authedDb(USER_A), 'transactions', TX_B), { amount: 12 }));
+  });
+
+  it('resolves an invite by code and grants pocket access only after joining', async () => {
+    await getTestEnv().withSecurityRulesDisabled(async context => {
+      await updateDoc(doc(context.firestore(), 'pockets', POCKET_A), {
+        participants: [USER_A], roles: { [USER_A]: 'provider' },
+      });
+    });
+    const db = authedDb(USER_C);
+    await assertSucceeds(getDoc(doc(db, 'inviteCodes', INVITE_A)));
+    await assertFails(getDocs(collection(db, 'inviteCodes')));
+    await assertFails(getDoc(doc(db, 'pockets', POCKET_A)));
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'users', USER_C), {
+      pocketJoinCode: INVITE_A,
+      pocketIds: [POCKET_A],
+      currentPocketId: POCKET_A,
+    });
+    batch.update(doc(db, 'pockets', POCKET_A), {
+      participants: arrayUnion(USER_C),
+      ['roles.' + USER_C]: 'spender',
+    });
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(getDoc(doc(db, 'pockets', POCKET_A)));
+  });
+
+  it('transfers the provider role when a member leaves a shared pocket', async () => {
+    const pocket = doc(authedDb(USER_A), 'pockets', POCKET_A);
+    await assertSucceeds(updateDoc(pocket, {
+      participants: [USER_B],
+      roles: { [USER_B]: 'provider' },
     }));
+    const remaining = await assertSucceeds(getDoc(doc(authedDb(USER_B), 'pockets', POCKET_A)));
+    expect(remaining.data()?.roles).toEqual({ [USER_B]: 'provider' });
   });
 
   it('blocks unrelated users from private user profiles', async () => {

@@ -6,8 +6,8 @@ PairBudget is a shared budgeting app for two people who manage money together th
 
 ## Primary Users
 
-- Provider: the participant who can fund a pocket and manage pocket-level actions.
-- Spender: the participant who records expenses and can manage their own transactions.
+- A provider can edit or delete any transaction in their pocket.
+- A spender can edit or delete their own transactions.
 
 ## Pocket Model
 
@@ -32,7 +32,7 @@ Both providers and spenders can invite a second participant by sharing the pocke
 
 Both providers and spenders can leave a pocket.
 
-Only providers can delete a pocket.
+Either member can delete a pocket for everyone. The app requires typing `DELETE` to confirm.
 
 When the provider leaves, the remaining participant becomes provider so the pocket still has an owner.
 
@@ -47,7 +47,7 @@ PairBudget uses Option A:
 
 Both roles can add funds.
 
-Only spenders can add expenses in the UI. The service layer accepts both transaction types for authorized pocket participants; UI and product copy define the user-facing workflow.
+Both roles can record expenses.
 
 ## Transaction Timestamps
 

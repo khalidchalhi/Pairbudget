@@ -1,11 +1,13 @@
 'use client';
 
 import React from 'react';
-import { Check, PocketCardIcon, X } from '@/components/icons';
+import { Check, PocketCardIcon } from '@/components/icons';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, moneyTone } from '@/lib/utils';
 import { Pocket } from '@/types';
+import MobileModal from '@/components/ui/MobileModal';
+import { logger } from '@/lib/logger';
 
 interface MobilePocketSheetProps {
   isOpen: boolean;
@@ -20,42 +22,31 @@ const MobilePocketSheet: React.FC<MobilePocketSheetProps> = ({
 }) => {
   const locale = useLocale();
   const tDashboard = useTranslations('dashboard');
-  const tCommon = useTranslations('common');
   const { userProfile } = useAuthStore();
   const [loadingId, setLoadingId] = React.useState<string | null>(null);
-
-  if (!isOpen) return null;
+  const [failed, setFailed] = React.useState(false);
 
   const handleSelect = async (pocket: Pocket) => {
     if (pocket.id === currentPocketId) { onClose(); return; }
     if (loadingId) return;
     setLoadingId(pocket.id);
+    setFailed(false);
     try {
       await onSelect(pocket);
       onClose();
+    } catch (error) {
+      logger.warn('Could not switch pockets', { error });
+      setFailed(true);
     } finally {
       setLoadingId(null);
     }
   };
 
   return (
-    <>
-      <button
-        type="button"
-        className="sheet-overlay"
-        onClick={onClose}
-        aria-label={tCommon('close')}
-        style={{ border: 'none', cursor: 'pointer' }}
-      />
-      <div className="sheet">
-        <div className="sheet-handle" />
-        <div className="sheet-head" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <span className="sheet-title">{tDashboard('modals.switchPocket')}</span>
-          <button type="button" onClick={onClose} className="modal-close" aria-label={tCommon('close')}>
-            <X size={16} />
-          </button>
-        </div>
-        <div className="sheet-body">
+    <MobileModal isOpen={isOpen} onClose={() => { setFailed(false); onClose(); }}
+      title={tDashboard('modals.switchPocket')} pending={loadingId !== null}>
+      <div className="modal-body sheet-body">
+          {failed && <p role="alert" className="alert alert-error">{tDashboard('switchError')}</p>}
           {pockets.length === 0 ? (
             <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '2rem 0' }}>{tDashboard('noPocketsAvailable')}</p>
           ) : (
@@ -68,13 +59,17 @@ const MobilePocketSheet: React.FC<MobilePocketSheetProps> = ({
                   type="button"
                   onClick={() => handleSelect(pocket)}
                   disabled={!!loadingId}
+                  aria-current={isCurrent ? true : undefined}
                   className={`sheet-row ${isCurrent ? 'active' : ''}`}
                 >
                   <div className="sheet-row-ico"><PocketCardIcon /></div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="sheet-row-name">{pocket.name}</div>
                     <div className="sheet-row-sub">
-                      {tDashboard('memberCount', { count: pocket.participants.length })} · {formatCurrency(pocket.balance, { locale, currency: userProfile?.preferredCurrency })}
+                      {tDashboard('memberCount', { count: pocket.participants.length })} ·{' '}
+                      <bdi data-money={moneyTone(pocket.balance)}>
+                        {formatCurrency(pocket.balance, { locale, currency: userProfile?.preferredCurrency })}
+                      </bdi>
                     </div>
                   </div>
                   {isLoading ? (
@@ -86,9 +81,8 @@ const MobilePocketSheet: React.FC<MobilePocketSheetProps> = ({
               );
             })
           )}
-        </div>
       </div>
-    </>
+    </MobileModal>
   );
 };
 

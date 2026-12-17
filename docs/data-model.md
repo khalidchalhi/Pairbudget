@@ -59,7 +59,7 @@ Shape:
 Ownership:
 
 - Participants may read.
-- Providers can delete pockets.
+- Both roles can delete pockets they belong to.
 - Participants can leave.
 
 Primary queries:

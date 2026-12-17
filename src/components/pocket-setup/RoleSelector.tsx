@@ -12,6 +12,7 @@ interface RoleSelectorProps {
 
 const RoleSelector: React.FC<RoleSelectorProps> = ({ value, onChange }) => {
   const t = useTranslations('pocketSetup.roles');
+  const group = React.useId();
   const roles: { id: UserRole; name: string; desc: string; icon: React.ReactNode }[] = [
     { id: 'provider', name: t('provider.name'), desc: t('provider.desc'), icon: <CreditCard /> },
     { id: 'spender',  name: t('spender.name'),  desc: t('spender.desc'),  icon: <Wallet /> },
@@ -19,21 +20,20 @@ const RoleSelector: React.FC<RoleSelectorProps> = ({ value, onChange }) => {
 
   return (
     <div className="role-opts">
+      <p className="ro-desc">{t('shared')}</p>
       {roles.map(role => (
-        <button
-          type="button"
+        <label
           key={role.id}
-          onClick={() => onChange(role.id)}
           className={`role-opt ${value === role.id ? 'sel' : ''}`}
-          aria-pressed={value === role.id}
         >
           <div className="ro-ico">{role.icon}</div>
           <div>
             <div className="ro-name">{role.name}</div>
             <div className="ro-desc">{role.desc}</div>
           </div>
-          <div className="ro-radio" />
-        </button>
+          <input type="radio" name={group} checked={value === role.id} value={role.id}
+            onChange={() => onChange(role.id)} className="role-choice" />
+        </label>
       ))}
     </div>
   );

@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/noto-sans-arabic';
 import "./globals.css";
+import "./motion.css";
 import AppToaster from '@/components/AppToaster';
 import FirebaseErrorBoundary from '@/components/FirebaseErrorBoundary';
 
@@ -17,7 +20,8 @@ export const viewport: Viewport = {
   minimumScale: 1,
   userScalable: true,
   viewportFit: "cover",
-  themeColor: "#2d6a4f",
+  interactiveWidget: "resizes-content",
+  themeColor: "#f3f5fa",
 };
 
 export default function RootLayout({
@@ -43,7 +47,7 @@ export default function RootLayout({
           }}
         />
         <FirebaseErrorBoundary>
-          <main>{children}</main>
+          {children}
           <AppToaster />
         </FirebaseErrorBoundary>
       </body>

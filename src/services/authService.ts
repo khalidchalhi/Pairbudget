@@ -1,6 +1,8 @@
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   signOut as firebaseSignOut,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   updateProfile,
 } from 'firebase/auth';
@@ -9,20 +11,21 @@ import {
   deleteDoc,
   deleteField,
   doc,
-  DocumentReference,
   getDoc,
   getDocs,
+  limit,
   query,
+  runTransaction,
   setDoc,
-  updateDoc,
   where,
-  writeBatch
+  writeBatch,
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
-import { Pocket, PublicUser, User } from '@/types';
+import { PublicUser, User } from '@/types';
 import { enforceRateLimit } from '@/lib/rateLimiter';
 import { logger } from '@/lib/logger';
 import { writeAuditLog } from '@/lib/audit';
+import { eraseOwnedTransaction, leavePocket } from '@/services/pocketService';
 
 const SIGN_UP_RATE_LIMIT_ERROR = 'Too many sign up attempts. Please wait and try again.';
 const SIGN_UP_GENERIC_ERROR = 'Unable to complete signup. Please try again later.';
@@ -37,71 +40,51 @@ const getErrorCode = (error: unknown) =>
     ? String((error as { code?: unknown }).code ?? '')
     : '';
 
-/**
- * Registers a new user account and creates the corresponding Firestore user profile.
- */
-export const signUp = async (email: string, password: string, name: string, preferredLanguage?: string) => {
-  try {
-    enforceRateLimit({
-      key: `sign-up:${email.trim().toLowerCase()}`,
-      windowMs: 60_000,
-      maxRequests: 3,
-      errorMessage: SIGN_UP_RATE_LIMIT_ERROR,
-    });
+let pendingRegistration: Promise<{ user: NonNullable<typeof auth.currentUser>; userProfile: User }> | undefined;
 
-    logger.debug('Starting user registration process', { context: { email } });
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    const user = userCredential.user;
-    logger.debug('Firebase Auth user created successfully');
-    
-    await updateProfile(user, { displayName: name });
-    logger.debug('User display name updated successfully');
-    
+export const waitForProfileRegistration = () => pendingRegistration?.catch(() => undefined);
+
+export const signUp = async (email: string, password: string, name: string, preferredLanguage = 'en') => {
+  const address = email.trim();
+  const displayName = name.trim();
+  enforceRateLimit({
+    key: 'sign-up:' + address.toLowerCase(),
+    windowMs: 60_000,
+    maxRequests: 3,
+    errorMessage: SIGN_UP_RATE_LIMIT_ERROR,
+  });
+
+  const registration = (async () => {
+    const { user } = await createUserWithEmailAndPassword(auth, address, password);
     const userProfile: User = {
       uid: user.uid,
-      name,
-      email,
+      name: displayName,
+      email: address,
       pocketIds: [],
-      preferredLanguage: preferredLanguage || 'en',
+      preferredLanguage,
       preferredCurrency: 'MAD',
       createdAt: new Date(),
     };
-    
-    logger.debug('Attempting to persist user profile');
-    
     try {
-      await Promise.all([
-        setDoc(doc(db, 'users', user.uid), userProfile),
-        setDoc(doc(db, 'publicUsers', user.uid), buildPublicUserProfile(user.uid, name)),
-      ]);
-      
-      const verificationDoc = await getDoc(doc(db, 'users', user.uid));
-      if (verificationDoc.exists()) {
-        logger.debug('User profile verification successful');
-        return { user, userProfile };
-      }
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'users', user.uid), userProfile);
+      batch.set(doc(db, 'publicUsers', user.uid), buildPublicUserProfile(user.uid, displayName));
+      await batch.commit();
+    } catch (error) {
+      logger.error('Profile creation failed during registration', { error });
+      await user.delete().catch(cleanupError => logger.warn('Registration rollback failed', { error: cleanupError }));
+      throw new Error(SIGN_UP_GENERIC_ERROR);
+    }
 
-      logger.error('User profile verification failed after creation.');
-      throw new Error(SIGN_UP_GENERIC_ERROR);
-    } catch (firestoreError) {
-      logger.error('Error during user profile creation', { error: firestoreError });
-      
-      try {
-        await user.delete();
-        logger.debug('Rolled back Firebase Auth user after profile creation failure');
-      } catch (cleanupError) {
-        logger.error('Failed to rollback Firebase Auth user after profile failure', { error: cleanupError });
-      }
-      
-      throw new Error(SIGN_UP_GENERIC_ERROR);
-    }
-  } catch (error) {
-    if (error instanceof Error && (error.message === SIGN_UP_GENERIC_ERROR || error.message === SIGN_UP_RATE_LIMIT_ERROR)) {
-      throw error;
-    }
-    
-    logger.error('Sign up error', { error, context: { email } });
-    throw new Error(SIGN_UP_GENERIC_ERROR);
+    // The persisted profile is the source of truth for the display name.
+    await updateProfile(user, { displayName }).catch(error => logger.warn('Auth display name update failed', { error }));
+    return { user, userProfile };
+  })();
+  pendingRegistration = registration;
+  try {
+    return await registration;
+  } finally {
+    if (pendingRegistration === registration) pendingRegistration = undefined;
   }
 };
 
@@ -138,7 +121,7 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
       const data = userDoc.data();
       return {
         ...data,
-        createdAt: data.createdAt?.toDate() || new Date(),
+        createdAt: data.createdAt?.toDate?.() ?? new Date(),
       } as User;
     }
     
@@ -152,7 +135,7 @@ export const getUserProfile = async (uid: string): Promise<User | null> => {
     const firebaseError = error as { code?: string };
     if (firebaseError.code === 'unavailable' || firebaseError.code === 'permission-denied') {
       logger.error('Network or permission error when fetching user profile', { error, context: { uid } });
-      throw error; // Re-throw to trigger sign-out in AuthProvider
+      throw error;
     }
     
     return null;
@@ -295,10 +278,15 @@ export const removePocketFromUser = async (uid: string, pocketId: string) => {
 /**
  * Creates a missing Firestore profile for an existing Firebase Auth user.
  */
-export const createMissingUserProfile = async (uid: string, email: string, name: string, preferredLanguage = 'en') => {
-  try {
-    logger.debug('Creating missing user profile record', { context: { uid } });
-    
+export const createMissingUserProfile = async (uid: string, email: string, name: string, preferredLanguage = 'en') =>
+  runTransaction(db, async (transaction): Promise<User> => {
+    const reference = doc(db, 'users', uid);
+    const existing = await transaction.get(reference);
+    if (existing.exists()) {
+      const data = existing.data();
+      return { ...data, createdAt: data.createdAt?.toDate?.() ?? new Date() } as User;
+    }
+
     const userProfile: User = {
       uid,
       name,
@@ -308,133 +296,50 @@ export const createMissingUserProfile = async (uid: string, email: string, name:
       preferredCurrency: 'MAD',
       createdAt: new Date(),
     };
-    
-    await Promise.all([
-      setDoc(doc(db, 'users', uid), userProfile),
-      setDoc(doc(db, 'publicUsers', uid), buildPublicUserProfile(uid, name)),
-    ]);
-    logger.debug('Missing user profile created successfully', { context: { uid } });
-    
-    // Verify creation
-    const verificationDoc = await getDoc(doc(db, 'users', uid));
-    if (verificationDoc.exists()) {
-      logger.debug('User profile verification successful', { context: { uid } });
-      return userProfile;
-    } else {
-      throw new Error('Unable to verify user profile creation.');
-    }
-  } catch (error) {
-    logger.error('Error creating missing user profile', { error, context: { uid } });
-    throw error;
-  }
-};
-
-const commitDeletesInChunks = async (refs: DocumentReference[]) => {
-  if (refs.length === 0) {
-    return;
-  }
-
-  let batch = writeBatch(db);
-  let operations = 0;
-  const commits: Promise<void>[] = [];
-
-  refs.forEach((ref, index) => {
-    batch.delete(ref);
-    operations++;
-
-    if (operations === 400 || index === refs.length - 1) {
-      commits.push(batch.commit());
-      batch = writeBatch(db);
-      operations = 0;
-    }
+    transaction.set(reference, userProfile);
+    transaction.set(doc(db, 'publicUsers', uid), buildPublicUserProfile(uid, name));
+    return userProfile;
   });
-
-  await Promise.all(commits);
-};
-
-const ensurePocketCleanup = async (pocketId: string, userUid: string) => {
-  const pocketRef = doc(db, 'pockets', pocketId);
-  const pocketSnapshot = await getDoc(pocketRef);
-
-  if (!pocketSnapshot.exists()) {
-    return;
-  }
-
-  const pocketData = pocketSnapshot.data() as Pocket;
-  const participants = (pocketData.participants || []).filter(id => id !== userUid);
-  const updatedRoles = { ...(pocketData.roles || {}) };
-  delete updatedRoles[userUid];
-
-  const updates: Record<string, unknown> = {
-    participants,
-    roles: updatedRoles,
-  };
-
-  if (participants.length === 0) {
-    updates.deleted = true;
-    updates.deletedAt = new Date();
-    updates.deletedBy = userUid;
-  } else if (!Object.values(updatedRoles).includes('provider')) {
-    const reassignedProvider = participants[0];
-    if (reassignedProvider) {
-      updatedRoles[reassignedProvider] = 'provider';
-      updates.roles = updatedRoles;
-      await writeAuditLog({
-        actorUid: userUid,
-        action: 'pocket.role.reassigned',
-        targetId: pocketId,
-        targetType: 'pocket',
-        metadata: { reassignedProvider },
-      });
-    }
-  }
-
-  await updateDoc(pocketRef, updates);
-
-  if (participants.length === 0) {
-    const pocketTransactionsSnapshot = await getDocs(
-      query(collection(db, 'transactions'), where('pocketId', '==', pocketId))
-    );
-
-    if (!pocketTransactionsSnapshot.empty) {
-      const refs = pocketTransactionsSnapshot.docs.map(docSnap => docSnap.ref);
-      await commitDeletesInChunks(refs);
-    }
-  }
-};
 
 /**
  * Deletes the currently authenticated user account and cascades cleanup of related data.
  */
-export const deleteUserAccountAndData = async (): Promise<void> => {
+export const deleteUserAccountAndData = async (password: string): Promise<void> => {
   const currentUser = auth.currentUser;
 
-  if (!currentUser) {
+  if (!currentUser?.email) {
     throw new Error('You must be signed in to delete your account.');
   }
 
   const userUid = currentUser.uid;
 
+  await reauthenticateWithCredential(currentUser, EmailAuthProvider.credential(currentUser.email, password));
   try {
-    const userProfile = await getUserProfile(userUid);
+    const ownedTransactions = query(collection(db, 'transactions'), where('userId', '==', userUid), limit(100));
+    while (true) {
+      const snapshot = await getDocs(ownedTransactions);
+      for (const entry of snapshot.docs) {
+        await eraseOwnedTransaction(entry.id, userUid);
+      }
+      if (snapshot.size < 100) break;
+    }
 
-    if (userProfile?.pocketIds?.length) {
-      for (const pocketId of userProfile.pocketIds) {
-        await ensurePocketCleanup(pocketId, userUid);
+    const userProfile = await getUserProfile(userUid);
+    for (const pocketId of userProfile?.pocketIds ?? []) {
+      try {
+        await leavePocket(pocketId, userUid);
+      } catch (error) {
+        // Old profiles can retain a reference to a pocket that no longer exists or is inaccessible.
+        try {
+          const snapshot = await getDoc(doc(db, 'pockets', pocketId));
+          if (snapshot.exists()) throw error;
+        } catch (readError) {
+          if (getErrorCode(readError) !== 'permission-denied') throw error;
+        }
       }
     }
 
-    const userTransactionsSnapshot = await getDocs(
-      query(collection(db, 'transactions'), where('userId', '==', userUid))
-    );
-
-    if (!userTransactionsSnapshot.empty) {
-      const refs = userTransactionsSnapshot.docs.map(docSnap => docSnap.ref);
-      await commitDeletesInChunks(refs);
-    }
-
-    // Firestore cleanup happens before Auth deletion. If Auth deletion fails,
-    // these deletes are safe to retry and the user can reauthenticate then try again.
+    // A retry can resume after any already-deleted transactions or pockets.
     await Promise.all([
       deleteDoc(doc(db, 'users', userUid)),
       deleteDoc(doc(db, 'publicUsers', userUid)),

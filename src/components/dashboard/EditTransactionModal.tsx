@@ -2,9 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { Disclosure } from '@/components/ui/Motion';
 import MobileModal from '@/components/ui/MobileModal';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { EXPENSE_CATEGORIES, Transaction } from '@/types';
+import { APP_LIMITS } from '@/constants/config';
 
 interface EditFormData {
   type: 'fund' | 'expense';
@@ -44,10 +46,14 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
     }
   }, [transaction]);
 
-  const handleSave = async () => { await onSubmit(formData); };
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!isSubmitting) await onSubmit(formData);
+  };
 
   return (
-    <MobileModal isOpen={isOpen} onClose={onClose} title={tT('editTitle')}>
+    <MobileModal isOpen={isOpen} onClose={onClose} pending={isSubmitting} title={tT('editTitle')}>
+      <form onSubmit={handleSave}>
       <div className="modal-body">
         <div className="field">
           <label htmlFor="edit-type" className="field-label">{tT('filterType')}</label>
@@ -69,7 +75,7 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
         <div className="field">
           <label htmlFor="edit-desc" className="field-label">{tT('csv.description')}</label>
           <input
-            id="edit-desc" type="text" maxLength={DESCRIPTION_MAX}
+            id="edit-desc" type="text" maxLength={DESCRIPTION_MAX} required
             value={formData.description}
             onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
             className="input-base"
@@ -82,14 +88,14 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
         <div className="field">
           <label htmlFor="edit-amount" className="field-label">{tT('csv.amount')}</label>
           <input
-            id="edit-amount" type="number" min="0" step="0.01"
+            id="edit-amount" type="number" min="0.01" max={APP_LIMITS.maxTransactionAmount} step="0.01" inputMode="decimal" required
             value={formData.amount}
             onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
             className="input-base"
           />
         </div>
 
-        {formData.type === 'expense' && (
+        <Disclosure open={formData.type === 'expense'}>
           <div className="field">
             <label htmlFor="edit-cat" className="field-label">{tT('csv.category')}</label>
             <select
@@ -102,17 +108,18 @@ const EditTransactionModal: React.FC<EditTransactionModalProps> = ({
               {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
             </select>
           </div>
-        )}
+        </Disclosure>
       </div>
 
       <div className="modal-footer">
         <button type="button" onClick={onClose} disabled={isSubmitting} className="btn btn-ghost" style={{ flex: 1 }}>
           {tC('cancel')}
         </button>
-        <button type="button" onClick={handleSave} disabled={isSubmitting} className="btn btn-primary" style={{ flex: 1 }}>
+        <button type="submit" disabled={isSubmitting} className="btn btn-primary" style={{ flex: 1 }}>
           {isSubmitting ? <LoadingSpinner size="sm" /> : tT('saveChanges')}
         </button>
       </div>
+      </form>
     </MobileModal>
   );
 };

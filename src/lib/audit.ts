@@ -17,12 +17,17 @@ interface AuditLogInput {
   metadata?: Record<string, unknown>;
 }
 
-const writeAuditLogCallable = httpsCallable<AuditLogInput, { ok: boolean }>(functions, 'writeAuditLog');
+const auditEnabled = process.env.NEXT_PUBLIC_FIREBASE_AUDIT_ENABLED === 'true'
+  && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR !== 'true';
+const writeAuditLogCallable = auditEnabled
+  ? httpsCallable<AuditLogInput, { ok: boolean }>(functions, 'writeAuditLog', { timeout: 5_000 })
+  : null;
 
 /**
  * Requests a trusted callable function to write an audit event.
  */
 export const writeAuditLog = async (entry: AuditLogInput): Promise<void> => {
+  if (!writeAuditLogCallable) return;
   try {
     await writeAuditLogCallable({
       ...entry,

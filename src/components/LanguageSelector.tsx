@@ -4,7 +4,6 @@ import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
-import { updateUserProfile } from '@/services/authService';
 import { setUserLocale } from '@/i18n/locale';
 import { logger } from '@/lib/logger';
 
@@ -13,6 +12,7 @@ const LanguageSelector: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations('languages');
+  const tCommon = useTranslations('common');
   const { user, userProfile, setUserProfile } = useAuthStore();
 
   const languages = [
@@ -25,6 +25,7 @@ const LanguageSelector: React.FC = () => {
     setUserLocale(newLocale as 'en' | 'fr' | 'ar');
     if (user && userProfile) {
       try {
+        const { updateUserProfile } = await import('@/services/authService');
         await updateUserProfile(user.uid, { preferredLanguage: newLocale });
         setUserProfile({ ...userProfile, preferredLanguage: newLocale });
       } catch (error) {
@@ -33,7 +34,7 @@ const LanguageSelector: React.FC = () => {
     }
     const pathSegments = pathname.split('/').filter(Boolean);
     const currentPath = pathSegments.length > 1 ? '/' + pathSegments.slice(1).join('/') : '';
-    router.push(`/${newLocale}${currentPath}`);
+    router.push(`/${newLocale}${currentPath}${window.location.search}`);
   };
 
   return (
@@ -41,7 +42,7 @@ const LanguageSelector: React.FC = () => {
       value={locale}
       onChange={(e) => handleLanguageChange(e.target.value)}
       className="lang-sel"
-      aria-label="Language"
+      aria-label={tCommon('language')}
     >
       {languages.map((lang) => (
         <option key={lang.code} value={lang.code}>{lang.name}</option>

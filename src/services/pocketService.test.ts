@@ -11,12 +11,14 @@ const mockRunTransaction = vi.fn();
 const mockGetDoc = vi.fn();
 const mockOnSnapshot = vi.fn();
 const mockIncrement = vi.fn((value: number) => value);
+const mockArrayUnion = vi.fn((value: string) => ({ union: value }));
 const mockGenerateSecureRandomString = vi.fn(() => 'ABC123');
 const mockOrderBy = vi.fn(() => ({}));
 const mockLimit = vi.fn(() => ({}));
 const mockStartAfter = vi.fn(() => ({}));
 
 vi.mock('firebase/firestore', () => ({
+  arrayUnion: mockArrayUnion,
   collection: mockCollection,
   doc: mockDoc,
   setDoc: mockSetDoc,
@@ -161,7 +163,7 @@ describe('pocketService', () => {
 
   it('createPocket creates pocket and persists it', async () => {
     const firestoreTransaction = {
-      get: vi.fn().mockResolvedValue({ exists: () => false }),
+      get: vi.fn().mockResolvedValue({ exists: () => false, data: () => undefined }),
       set: vi.fn(),
       update: vi.fn(),
     };
@@ -201,7 +203,7 @@ describe('pocketService', () => {
 
   it('joinPocket throws invalid invite code when pocket not found', async () => {
     const firestoreTransaction = {
-      get: vi.fn().mockResolvedValue({ exists: () => false }),
+      get: vi.fn().mockResolvedValue({ exists: () => false, data: () => undefined }),
       set: vi.fn(),
       update: vi.fn(),
     };
@@ -223,23 +225,22 @@ describe('pocketService', () => {
         data: () => ({ pocketId: 'pocket-1' }),
       })
       .mockResolvedValueOnce({
-        exists: () => true,
-        id: 'pocket-1',
-        data: () => ({
-          id: 'pocket-1',
-          name: 'Home',
-          participants: ['provider-1'],
-          roles: { 'provider-1': 'provider' },
-          balance: 0,
-          totalFunded: 0,
-          totalSpent: 0,
-          createdAt: { toDate: () => new Date('2026-01-01T00:00:00.000Z') },
-        }),
-      })
-      .mockResolvedValueOnce({
-        exists: () => true,
         data: () => ({ pocketIds: [] }),
       });
+    mockGetDoc.mockResolvedValueOnce({
+      exists: () => true,
+      id: 'pocket-1',
+      data: () => ({
+        id: 'pocket-1',
+        name: 'Home',
+        participants: ['provider-1', 'spender-1'],
+        roles: { 'provider-1': 'provider', 'spender-1': 'spender' },
+        balance: 0,
+        totalFunded: 0,
+        totalSpent: 0,
+        createdAt: { toDate: () => new Date('2026-01-01T00:00:00.000Z') },
+      })
+    });
     mockRunTransaction.mockImplementationOnce(async (_db, callback) => callback(firestoreTransaction));
     const { joinPocket } = await import('@/services/pocketService');
 
@@ -249,13 +250,13 @@ describe('pocketService', () => {
     expect(firestoreTransaction.update).toHaveBeenCalledWith(
       { id: 'pocket-1' },
       expect.objectContaining({
-        participants: ['provider-1', 'spender-1'],
+        participants: { union: 'spender-1' },
         'roles.spender-1': 'spender',
       })
     );
     expect(firestoreTransaction.set).toHaveBeenCalledWith(
       { id: 'spender-1' },
-      { pocketIds: ['pocket-1'], currentPocketId: 'pocket-1' },
+      { pocketIds: { union: 'pocket-1' }, currentPocketId: 'pocket-1', pocketJoinCode: 'ABC123' },
       { merge: true }
     );
   });
@@ -519,29 +520,52 @@ describe('pocketService', () => {
     unsubscribe();
   });
 
-  it('deletePocket only soft-deletes the pocket and defers transaction cleanup', async () => {
-    mockGetDoc.mockResolvedValueOnce({
+  it('rejects a stale role when deleting a pocket after leaving', async () => {
+    const transaction = {
+      get: vi.fn().mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ participants: ['other'], roles: { former: 'spender' } }),
+      }),
+      set: vi.fn(), update: vi.fn(),
+    };
+    mockRunTransaction.mockImplementationOnce(async (_db, callback) => callback(transaction));
+    const { deletePocket } = await import('@/services/pocketService');
+    await expect(deletePocket('pocket-1', 'former')).rejects.toThrow('Only pocket members');
+    expect(transaction.update).not.toHaveBeenCalled();
+    expect(transaction.set).not.toHaveBeenCalled();
+  });
+
+  it.each(['provider-1', 'spender-1'])('allows %s to soft-delete a shared pocket and only updates their own profile', async actor => {
+    const firestoreTransaction = { get: vi.fn(), update: vi.fn(), set: vi.fn() };
+    firestoreTransaction.get.mockResolvedValueOnce({
       exists: () => true,
       id: 'pocket-1',
       data: () => ({
         id: 'pocket-1',
         name: 'Home',
-        participants: ['provider-1'],
-        roles: { 'provider-1': 'provider' },
+        participants: ['provider-1', 'spender-1'],
+        roles: { 'provider-1': 'provider', 'spender-1': 'spender' },
         balance: 0,
         totalFunded: 0,
         totalSpent: 0,
         createdAt: { toDate: () => new Date('2026-01-01T00:00:00.000Z') },
       }),
-    });
+    }).mockResolvedValueOnce({ data: () => ({ pocketIds: ['pocket-1'], currentPocketId: 'pocket-1' }) });
+    mockRunTransaction.mockImplementationOnce(async (_db, callback) => callback(firestoreTransaction));
     const { deletePocket } = await import('@/services/pocketService');
 
-    await deletePocket('pocket-1', 'provider-1');
+    await deletePocket('pocket-1', actor);
 
     expect(mockGetDocs).not.toHaveBeenCalled();
-    expect(mockUpdateDoc).toHaveBeenCalledWith(
+    expect(firestoreTransaction.update).toHaveBeenCalledWith(
       { id: 'pocket-1' },
-      expect.objectContaining({ deleted: true, deletedBy: 'provider-1' })
+      { deleted: true, deletedBy: actor, deletedAt: expect.any(Date) }
+    );
+    expect(firestoreTransaction.set).toHaveBeenCalledTimes(1);
+    expect(firestoreTransaction.set).toHaveBeenCalledWith(
+      { id: actor },
+      { pocketIds: [], currentPocketId: null },
+      { merge: true },
     );
   });
 });

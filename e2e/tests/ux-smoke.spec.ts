@@ -1,6 +1,34 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('@smoke UX responsive and locale smoke', () => {
+  test('the example ledger switches views with reduced motion and keyboard input', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/en');
+    const breakdown = page.getByRole('button', { name: 'Breakdown' });
+    await breakdown.press('Enter');
+    await expect(breakdown).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Remaining', { exact: true })).toBeVisible();
+    await expect(page.getByText('60.1%')).toBeVisible();
+    await expect(page.locator('.preview-ledger')).toHaveCSS('transform', 'none');
+    const activity = page.getByRole('button', { name: 'Recent activity' });
+    await activity.press('Space');
+    await expect(activity).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Monthly funding')).toBeVisible();
+    await expect(page.locator('.preview-balance [aria-hidden=true]').first()).toContainText('2,165');
+  });
+
+  test('signup checklist follows the password rules as the user types', async ({ page }) => {
+    await page.goto('/en');
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    const met = page.locator('#password-rules [data-met=true]');
+    await page.locator('#auth-password').fill('abcD');
+    await expect(met).toHaveCount(1);
+    await page.locator('#auth-password').fill('SampleLong1!');
+    await expect(met).toHaveCount(4);
+    await page.locator('#auth-password').clear();
+    await expect(met).toHaveCount(0);
+  });
+
   test('Arabic route sets RTL direction', async ({ page }) => {
     await page.goto('/ar');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
