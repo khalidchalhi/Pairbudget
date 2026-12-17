@@ -15,7 +15,7 @@ env:
 
 jobs:
   lighthouse:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Run Lighthouse CI
-        run: npx @lhci/cli@0.14.x autorun --config=.lighthouserc.json
+        run: npx @lhci/cli@0.17.0 autorun --config=.lighthouserc.json
 
       - name: Upload Lighthouse artifacts
         if: always()
@@ -44,3 +44,4 @@ jobs:
         with:
           name: lighthouse-report
           path: .lighthouseci
+          include-hidden-files: true

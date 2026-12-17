@@ -46,7 +46,7 @@ export default function RootLayout({
           }}
         />
         <FirebaseErrorBoundary>
-          <main>{children}</main>
+          {children}
           <AppToaster />
         </FirebaseErrorBoundary>
       </body>

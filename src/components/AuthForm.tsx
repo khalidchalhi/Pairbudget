@@ -133,7 +133,7 @@ export default function AuthForm({ mode, onToggleMode, onBack }: AuthFormProps) 
       </div>
 
       {/* Right form panel */}
-      <div className="signin-right">
+      <main className="signin-right">
         <div className="auth-box">
           <h1 className="auth-title">
             {mode === 'login' ? t('signIn') : t('signUp')}
@@ -275,7 +275,7 @@ export default function AuthForm({ mode, onToggleMode, onBack }: AuthFormProps) 
             </button>
           </div>
         </div>
-      </div>
+      </main>
 
       <WaitingOverlay
         isVisible={isLoading}

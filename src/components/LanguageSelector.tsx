@@ -4,7 +4,6 @@ import React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
-import { updateUserProfile } from '@/services/authService';
 import { setUserLocale } from '@/i18n/locale';
 import { logger } from '@/lib/logger';
 
@@ -26,6 +25,7 @@ const LanguageSelector: React.FC = () => {
     setUserLocale(newLocale as 'en' | 'fr' | 'ar');
     if (user && userProfile) {
       try {
+        const { updateUserProfile } = await import('@/services/authService');
         await updateUserProfile(user.uid, { preferredLanguage: newLocale });
         setUserProfile({ ...userProfile, preferredLanguage: newLocale });
       } catch (error) {

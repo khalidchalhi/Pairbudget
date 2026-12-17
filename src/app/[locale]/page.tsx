@@ -60,7 +60,7 @@ export default function HomePage() {
     return process.env.NODE_ENV === 'development' ? <FirebaseStatus /> : null;
   }
 
-  if (loading) {
+  if (loading && user) {
     return (
       <main className="min-h-screen grid place-items-center">
         <LoadingSpinner size="lg" text={tCommon('loading')} />

@@ -70,13 +70,13 @@ function JoinPageContent() {
         </div>
       </nav>
 
-      <div className="setup-wrap">
+      <main className="setup-wrap">
         {!inviteCode ? (
           <div className="card card-padded" style={{ textAlign: 'center', padding: '2.5rem' }}>
             <div style={{ width: 60, height: 60, borderRadius: 14, background: 'var(--red-soft)', border: '1px solid var(--red-border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1rem' }}>
               <AlertCircle size={28} style={{ color: 'var(--red)' }} />
             </div>
-            <h2 className="t-head" style={{ fontSize: '1.4rem', marginBottom: '.5rem' }}>{t('invalidTitle')}</h2>
+            <h1 className="t-head" style={{ fontSize: '1.4rem', marginBottom: '.5rem' }}>{t('invalidTitle')}</h1>
             <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>
               {t('invalidBody')}
             </p>
@@ -110,7 +110,7 @@ function JoinPageContent() {
             </button>
           </>
         )}
-      </div>
+      </main>
     </div>
   );
 }
