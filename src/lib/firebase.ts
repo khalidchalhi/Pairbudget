@@ -1,5 +1,12 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth } from 'firebase/auth';
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  connectAuthEmulator,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from 'firebase/auth';
 import { clearIndexedDbPersistence, connectFirestoreEmulator, disableNetwork, enableNetwork, getFirestore, terminate, waitForPendingWrites } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import { getFunctions } from 'firebase/functions';
@@ -36,8 +43,12 @@ const firebaseConfig = {
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
 
-// Initialize Firebase services
-export const auth = getAuth(app);
+// Email/password auth needs session persistence without the popup and redirect iframe.
+export const auth = typeof window === 'undefined'
+  ? getAuth(app)
+  : initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+  });
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 export const functions = getFunctions(app);
