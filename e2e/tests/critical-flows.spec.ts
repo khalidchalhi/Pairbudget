@@ -36,8 +36,9 @@ test.describe('shared pocket lifecycle', () => {
     const home = rows.filter({ hasText: title });
     const open = home.getByRole('button', { name: /Home & groceries/ });
     await expect(open).toBeVisible();
-    expect(await home.evaluate(el => el.offsetHeight)).toBeLessThan(120);
-    expect(await open.evaluate(el => el.offsetWidth >= el.closest('li')!.clientWidth - 1)).toBe(true);
+    const size = await home.evaluate(el => ({ height: el.clientHeight, width: el.clientWidth }));
+    expect(size.height).toBeLessThan(120);
+    expect(await open.evaluate(el => el.clientWidth)).toBeGreaterThanOrEqual(size.width - 1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await expect(rows.last().locator('.pocket-list-meta')).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'تعديل' }).click();
