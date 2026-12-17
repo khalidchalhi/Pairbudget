@@ -41,6 +41,8 @@ npx firebase deploy --only firestore:indexes --project "$FIREBASE_PROJECT_ID"
 npx firebase deploy --only firestore:rules --project "$FIREBASE_PROJECT_ID"
 ```
 
+The ledger uses Auth and Firestore. The optional audit and scheduled cleanup functions require a Firebase project with billing enabled. Set `NEXT_PUBLIC_FIREBASE_AUDIT_ENABLED=true` in the hosting build once `writeAuditLog` is deployed.
+
 ## Smoke Routes
 
 Check each route in English, then spot-check French and Arabic layout direction:
