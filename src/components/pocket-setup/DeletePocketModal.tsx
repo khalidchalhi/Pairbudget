@@ -13,9 +13,10 @@ interface DeletePocketModalProps {
   onConfirm: () => Promise<void>;
   onClose: () => void;
   isDeleting: boolean;
+  error?: string;
 }
 
-const DeletePocketModal: React.FC<DeletePocketModalProps> = ({ pocket, onConfirm, onClose, isDeleting }) => {
+const DeletePocketModal: React.FC<DeletePocketModalProps> = ({ pocket, onConfirm, onClose, isDeleting, error }) => {
   const t = useTranslations('pocketSetup');
   const tC = useTranslations('common');
   const [confirmText, setConfirmText] = useState('');
@@ -39,6 +40,7 @@ const DeletePocketModal: React.FC<DeletePocketModalProps> = ({ pocket, onConfirm
           style={{ textAlign: 'center', fontFamily: 'var(--f-head)', letterSpacing: '.1em' }}
         />
         <InputProgress value={confirmText} confirmation />
+        {error && <p className="alert alert-error" role="alert">{error}</p>}
       </div>
       <div className="modal-footer">
         <button type="button" onClick={handleClose} disabled={isDeleting} className="btn btn-ghost">{tC('cancel')}</button>

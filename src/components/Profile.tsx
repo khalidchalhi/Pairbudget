@@ -133,10 +133,10 @@ const Profile: React.FC = () => {
           <div className="profile-avatar" aria-hidden="true">{initials}</div>
           <div>
             <h1 className="pt-title">{t('title')}</h1>
-            <p>{userProfile.email}</p>
+              <p><bdi>{userProfile.email}</bdi></p>
           </div>
-          <button type="button" className="btn btn-ghost profile-export" disabled={exporting} onClick={onExport}>
-            <Download size={18} /> {actions('exportData')}
+          <button type="button" className="btn btn-ghost profile-export" disabled={exporting} onClick={onExport} aria-label={actions('exportData')} title={actions('exportData')}>
+            <Download size={18} aria-hidden="true" /> <span className="wide-label">{actions('exportData')}</span>
           </button>
         </header>
 
@@ -180,7 +180,6 @@ const Profile: React.FC = () => {
                 onClick={() => setSelectedLang(lang.code)}
                 aria-pressed={selectedLang === lang.code}
                 className={`role-opt ${selectedLang === lang.code ? 'sel' : ''}`}
-                style={{ justifyContent: 'center', padding: '.7rem' }}
               >
                 <span className="ro-name" style={{ fontSize: '.85rem' }}>{lang.label}</span>
               </button>

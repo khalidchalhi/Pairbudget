@@ -304,7 +304,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
               <button type="button" className="dashboard-pocket-switch" onClick={() => setShowPocketSheet(true)} aria-haspopup="dialog">
                 <Layers size={16} aria-hidden="true" /> {tDashboard('sharedPocket')} <ChevronDown size={14} aria-hidden="true" />
               </button>
-              <h1 dir="auto">{currentPocket.name}</h1>
+              <h1><bdi>{currentPocket.name}</bdi></h1>
             </div>
             <div className="page-actions dashboard-entry-actions">
               {canAddFunds && (

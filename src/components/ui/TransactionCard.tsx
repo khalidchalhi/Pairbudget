@@ -90,7 +90,7 @@ const TransactionCardComponent: React.FC<TransactionCardProps> = ({
           {isFund ? <ArrowUpRight /> : <ArrowDownRight />}
         </div>
         <div className="tx-body">
-          <span className="tx-name" dir="auto">{transaction.description}</span>
+          <span className="tx-name"><bdi>{transaction.description}</bdi></span>
           <div className="tx-meta">
             {transaction.category && <span className="tx-category" dir="auto">{transaction.category}</span>}
             {userName && <span className="tx-user" dir="auto">{userName}</span>}

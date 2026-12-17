@@ -33,6 +33,7 @@ export default function AllTransactionsPage() {
   const locale = useLocale();
   const t = useTranslations('transactions');
   const tCommon = useTranslations('common');
+  const tNav = useTranslations('mobileNav');
   const { user, userProfile, loading: authLoading } = useAuthStore();
   const preferredCurrency = userProfile?.preferredCurrency;
   const pocketStore = usePocketStore(state => state.currentPocket);
@@ -292,16 +293,19 @@ export default function AllTransactionsPage() {
       <main className="workspace-page activity-main">
         <header className="dashboard-heading">
           <div className="min-w-0">
-            <p dir="auto">{currentPocket.name}</p>
-            <h1>{t('title')}</h1>
+            <p><bdi>{currentPocket.name}</bdi></p>
+            <h1><span className="wide-label">{t('title')}</span><span className="compact-label">{tNav('history')}</span></h1>
           </div>
           <button
             type="button"
             onClick={handleExport}
+            aria-label={t('exportData')}
             disabled={loading || Boolean(loadError) || filteredTransactions.length === 0}
             className="btn btn-ghost"
           >
-            <Download size={17} aria-hidden="true" /> {t('exportData')}
+            <Download size={17} aria-hidden="true" />
+            <span className="wide-label">{t('exportData')}</span>
+            <span className="compact-label">CSV</span>
           </button>
         </header>
 
@@ -338,7 +342,8 @@ export default function AllTransactionsPage() {
                 ] as const).map(([type, label]) => (
                   <button type="button" key={type} aria-pressed={filterType === type} onClick={() => setFilterType(type)}>
                     {filterType === type && <TabMarker id={indicator} />}
-                    {t(label)}
+                    <span className="wide-label">{t(label)}</span>
+                    <span className="compact-label">{t('compactTypes.' + type)}</span>
                   </button>
                 ))}
               </div>

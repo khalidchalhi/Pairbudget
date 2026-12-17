@@ -7,6 +7,49 @@ test.describe('shared pocket lifecycle', () => {
     'Run with the Firebase demo emulators and RUN_E2E_FULL=1.',
   );
 
+  test('pockets stay tappable on narrow Arabic screens and deleting requires a separate action', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto('/en');
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await register(page, 'Sam Brooks', 'compact-' + crypto.randomUUID() + '@example.test');
+    const title = 'Home & groceries';
+    await page.getByLabel('Pocket Name').fill(title);
+    await page.getByRole('button', { name: 'Create Pocket', exact: true }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/ar/pocket-setup');
+    const rows = page.locator('.pocket-list-row');
+    await expect(rows).toHaveCount(1);
+    await expect(page.locator('.pocket-delete')).toBeHidden();
+    await page.getByRole('button', { name: 'جيب جديد' }).click();
+    const dialog = page.getByRole('dialog');
+    const longTitle = 'صندوق المصاريف المدرسية والمنزلية لسنة 2026';
+    await dialog.locator('#pocket-name').fill(longTitle);
+    await page.setViewportSize({ width: 320, height: 340 });
+    await dialog.getByRole('button', { name: 'إنشاء الجيب' }).click();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(page).toHaveURL(/\/ar\/dashboard$/);
+    await expect(page.getByRole('heading', { name: longTitle, level: 1 })).toBeVisible();
+    await page.locator('.bnav [data-page="pockets"]').click();
+    await expect(rows).toHaveCount(2);
+    await page.evaluate(() => document.fonts.ready);
+    const home = rows.filter({ hasText: title });
+    const open = home.getByRole('button', { name: /Home & groceries/ });
+    await expect(open).toBeVisible();
+    expect(await home.evaluate(el => el.offsetHeight)).toBeLessThan(120);
+    expect(await open.evaluate(el => el.offsetWidth >= el.closest('li')!.clientWidth - 1)).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await expect(rows.last().locator('.pocket-list-meta')).toBeInViewport({ ratio: 1 });
+    await page.getByRole('button', { name: 'تعديل' }).click();
+    await home.locator('.pocket-delete').click();
+    await expect(dialog.getByRole('button', { name: 'حذف الجيب' })).toBeDisabled();
+    await dialog.getByRole('button', { name: 'إلغاء' }).click();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'تم', exact: true }).click();
+    await open.click({ position: { x: 220, y: 25 } });
+    await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();
+  });
+
   test('two members join, write, and sync a shared ledger', async ({ page, browser }, testInfo) => {
     test.setTimeout(65_000);
     const suffix = Date.now() + '-' + testInfo.project.name.replace(/\s+/g, '-').toLowerCase();
@@ -95,7 +138,7 @@ test.describe('shared pocket lifecycle', () => {
       await expect(activeBalance).toHaveAttribute('data-money', 'negative');
 
       await phone.getByRole('textbox', { name: 'Search' }).clear();
-      await phone.getByRole('button', { name: 'Expenses Only' }).click();
+      await phone.getByRole('button', { name: 'Expenses', exact: true }).click();
       await expect(phone.getByText('Weekly groceries', { exact: true })).toBeVisible();
       await expect(phone.getByText('December household money', { exact: true })).toBeHidden();
       await entryActions.click();

@@ -20,6 +20,7 @@ export const viewport: Viewport = {
   minimumScale: 1,
   userScalable: true,
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: "#f3f5fa",
 };
 

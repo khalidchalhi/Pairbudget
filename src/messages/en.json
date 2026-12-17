@@ -5,6 +5,7 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "edit": "Edit",
+    "done": "Done",
     "back": "Back",
     "next": "Next",
     "previous": "Previous",
@@ -261,6 +262,7 @@
     "allCategories": "All Categories",
     "fundsOnly": "Funds Only",
     "expensesOnly": "Expenses Only",
+    "compactTypes": { "all": "All", "fund": "Funds", "expense": "Expenses" },
     "transaction": "transaction",
     "transactions": "transactions",
     "noTransactionsFound": "No transactions found",
@@ -376,6 +378,7 @@
     "createPocket": "Create Pocket",
     "createError": "Failed to create pocket",
     "joinExisting": "Join Existing",
+    "joinShort": "Join",
     "joinPocket": "Join Pocket",
     "joinError": "Unable to join pocket right now.",
     "inviteCode": "Invite Code",
@@ -391,6 +394,7 @@
     "openDashboard": "Open Dashboard",
     "status": {
       "current": "Current pocket",
+      "currentShort": "Current",
       "active": "Active",
       "overdrawn": "Overdrawn"
     },

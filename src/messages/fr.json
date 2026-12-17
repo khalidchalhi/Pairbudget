@@ -5,6 +5,7 @@
     "cancel": "Annuler",
     "delete": "Supprimer",
     "edit": "Modifier",
+    "done": "Terminé",
     "back": "Retour",
     "next": "Suivant",
     "previous": "Précédent",
@@ -261,6 +262,7 @@
     "allCategories": "Toutes les catégories",
     "fundsOnly": "Fonds seulement",
     "expensesOnly": "Dépenses seulement",
+    "compactTypes": { "all": "Tous", "fund": "Fonds", "expense": "Dépenses" },
     "transaction": "transaction",
     "transactions": "transactions",
     "noTransactionsFound": "Aucune transaction trouvée",
@@ -376,6 +378,7 @@
     "createPocket": "Créer la poche",
     "createError": "Échec de la création de la poche",
     "joinExisting": "Rejoindre Existante",
+    "joinShort": "Rejoindre",
     "joinPocket": "Rejoindre la poche",
     "joinError": "Impossible de rejoindre la poche pour le moment.",
     "inviteCode": "Code d'Invitation",
@@ -391,6 +394,7 @@
     "openDashboard": "Ouvrir le tableau de bord",
     "status": {
       "current": "Enveloppe ouverte",
+      "currentShort": "Actuelle",
       "active": "Active",
       "overdrawn": "À découvert"
     },
