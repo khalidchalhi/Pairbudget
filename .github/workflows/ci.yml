@@ -6,6 +6,14 @@ on:
   pull_request:
     branches: [main]
 
+env:
+  NEXT_PUBLIC_FIREBASE_API_KEY: pairbudget-test
+  NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: demo-pairbudget.firebaseapp.com
+  NEXT_PUBLIC_FIREBASE_PROJECT_ID: demo-pairbudget
+  NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: demo-pairbudget.appspot.com
+  NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: '1'
+  NEXT_PUBLIC_FIREBASE_APP_ID: '1:1:web:pairbudget'
+
 jobs:
   quality:
     runs-on: ubuntu-latest
@@ -17,7 +25,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies
@@ -39,10 +47,10 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
 
       - name: Firestore rules tests
-        run: npx firebase emulators:exec --only firestore "npm run test:rules"
+        run: npm run test:rules
 
       - name: Build
         run: npm run build

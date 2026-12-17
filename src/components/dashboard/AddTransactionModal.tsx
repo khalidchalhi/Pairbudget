@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import MobileModal from '@/components/ui/MobileModal';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { EXPENSE_CATEGORIES } from '@/types';
+import { APP_LIMITS } from '@/constants/config';
 
 interface TransactionFormData {
   type: 'fund' | 'expense';
@@ -58,6 +59,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
     <MobileModal
       isOpen={isOpen}
       onClose={onClose}
+      pending={isSubmitting}
       title={formData.type === 'fund' ? tT('addFunds') : tT('recordExpense')}
     >
       <form id="add-tx-form" onSubmit={handleSubmit}>
@@ -84,7 +86,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
           <div className="field">
             <label htmlFor="tx-amount" className="field-label">{tT('csv.amount')}</label>
             <input
-              id="tx-amount" type="number" step="0.01" required
+              id="tx-amount" type="number" min="0.01" max={APP_LIMITS.maxTransactionAmount} step="0.01" inputMode="decimal" required
               value={formData.amount}
               onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
               placeholder="0.00"

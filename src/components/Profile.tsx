@@ -5,10 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowLeft, Mail, Trash2, User } from '@/components/icons';
+import { AlertTriangle, ArrowLeft, Download, LogOut, Trash2 } from '@/components/icons';
 import { useAuthStore } from '@/store/authStore';
-import { deleteUserAccountAndData, updateUserProfile } from '@/services/authService';
+import { deleteUserAccountAndData, signOut, updateUserProfile } from '@/services/authService';
 import { usePocketStore } from '@/store/pocketStore';
+import { exportUserData } from '@/services/exportService';
+import { setUserLocale } from '@/i18n/locale';
 import { logger } from '@/lib/logger';
 import LoadingSpinner from '@/components/LoadingSpinner';
 
@@ -25,24 +27,32 @@ const Profile: React.FC = () => {
   const locale = useLocale();
   const t = useTranslations('profile');
   const tC = useTranslations('common');
-  const { user, userProfile, setUserProfile, reset, loading } = useAuthStore();
+  const actions = useTranslations('dashboard.quickActions');
+  const { user, userProfile, setUserProfile, signOut: clearAuth, loading } = useAuthStore();
   const { clearPocketData } = usePocketStore();
 
   const [selectedLang, setSelectedLang] = useState(userProfile?.preferredLanguage ?? locale);
   const [savingLang, setSavingLang] = useState(false);
 
   const [deleteConfirm, setDeleteConfirm] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [exporting, setExporting] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [showDeleteSection, setShowDeleteSection] = useState(false);
 
-  const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<NameFormValues>({
+  const { register, handleSubmit, reset: resetName, formState: { errors, isSubmitting } } = useForm<NameFormValues>({
     defaultValues: { name: userProfile?.name ?? '' },
   });
 
   useEffect(() => {
     if (!loading && !user) router.replace(`/${locale}`);
   }, [loading, user, locale, router]);
+
+  useEffect(() => {
+    resetName({ name: userProfile?.name ?? '' });
+    setSelectedLang(userProfile?.preferredLanguage ?? locale);
+  }, [userProfile?.name, userProfile?.preferredLanguage, locale, resetName]);
 
   if (loading || !user || !userProfile) {
     return (
@@ -70,6 +80,7 @@ const Profile: React.FC = () => {
     try {
       await updateUserProfile(user.uid, { preferredLanguage: selectedLang });
       setUserProfile({ ...userProfile, preferredLanguage: selectedLang });
+      setUserLocale(selectedLang as 'en' | 'fr' | 'ar');
       toast.success(t('successLanguage'));
       router.replace(`/${selectedLang}/profile`);
     } catch (err) {
@@ -81,18 +92,32 @@ const Profile: React.FC = () => {
   };
 
   const onDeleteAccount = async () => {
-    if (deleteConfirm !== 'DELETE') return;
+    if (deleteConfirm !== 'DELETE' || !deletePassword || deleteLoading) return;
     setDeleteLoading(true);
     setDeleteError(null);
     try {
-      await deleteUserAccountAndData();
+      await deleteUserAccountAndData(deletePassword);
       clearPocketData();
-      reset();
+      clearAuth();
       router.replace(`/${locale}`);
     } catch (err) {
       logger.error('Error deleting account', { error: err });
-      setDeleteError(err instanceof Error ? err.message : t('deleteError'));
+      const code = (err as { code?: string })?.code;
+      setDeleteError(code === 'auth/invalid-credential' || code === 'auth/wrong-password' ? t('deletePasswordError') : t('deleteError'));
       setDeleteLoading(false);
+    }
+  };
+
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      await exportUserData(user.uid);
+      toast.success(actions('exportDataSuccess'));
+    } catch (error) {
+      logger.error('Error exporting profile data', { error });
+      toast.error(actions('exportDataError'));
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -106,31 +131,31 @@ const Profile: React.FC = () => {
           className="btn btn-icon btn-ghost"
           aria-label={t('back')}
         >
-          <ArrowLeft size={15} />
+          <ArrowLeft size={18} className="directional" />
         </button>
-        <span className="nav-name">{t('title')}</span>
+        <span className="nav-name">PairBudget</span>
         <div className="nav-spacer" />
+        <button type="button" className="btn btn-ghost" onClick={async () => {
+          try { await signOut(); router.replace('/' + locale); }
+          catch { toast.error(t('signOutError')); }
+        }}><LogOut size={18} /> {tC('signOut')}</button>
       </nav>
 
-      <main style={{ maxWidth: 640, margin: '0 auto', padding: '2rem 1.5rem 4rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        {/* Avatar card */}
-        <div className="card card-padded" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '.85rem' }}>
-          <div style={{ width: 84, height: 84, borderRadius: '50%', background: 'linear-gradient(135deg, var(--v-700), var(--v-500))', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: 'var(--shadow-md)' }}>
-            <span style={{ fontFamily: 'var(--f-head)', fontSize: '1.6rem', fontWeight: 700, color: '#fff', letterSpacing: '-.04em' }}>{initials}</span>
-          </div>
+      <main className="ledger-main profile-main">
+        <header className="profile-heading">
+          <div className="profile-avatar" aria-hidden="true">{initials}</div>
           <div>
-            <p className="t-head" style={{ fontSize: '1.2rem' }}>{userProfile.name}</p>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.4rem', marginTop: '.2rem', color: 'var(--text-muted)', fontSize: '.875rem' }}>
-              <Mail size={14} />
-              <span>{userProfile.email}</span>
-            </div>
+            <h1 className="pt-title">{t('title')}</h1>
+            <p>{userProfile.email}</p>
           </div>
-        </div>
+          <button type="button" className="btn btn-ghost profile-export" disabled={exporting} onClick={onExport}>
+            <Download size={18} /> {actions('exportData')}
+          </button>
+        </header>
 
         {/* Edit name */}
         <div className="card card-padded">
           <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '1rem' }}>
-            <User size={16} style={{ color: 'var(--primary)' }} />
             <h2 className="t-head" style={{ fontSize: '1rem' }}>{t('displayName')}</h2>
           </div>
 
@@ -138,6 +163,7 @@ const Profile: React.FC = () => {
             <div className="field">
               <input
                 id="profile-name"
+                aria-label={t('displayName')}
                 type="text"
                 placeholder={t('namePlaceholder')}
                 {...register('name', {
@@ -161,12 +187,13 @@ const Profile: React.FC = () => {
         <div className="card card-padded">
           <h2 className="t-head" style={{ fontSize: '1rem', marginBottom: '1rem' }}>{t('language')}</h2>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '.6rem', marginBottom: '1rem' }}>
+          <div className="profile-languages">
             {LANGUAGES.map(lang => (
               <button
                 key={lang.code}
                 type="button"
                 onClick={() => setSelectedLang(lang.code)}
+                aria-pressed={selectedLang === lang.code}
                 className={`role-opt ${selectedLang === lang.code ? 'sel' : ''}`}
                 style={{ justifyContent: 'center', padding: '.7rem' }}
               >
@@ -184,7 +211,8 @@ const Profile: React.FC = () => {
         <div className="card" style={{ borderColor: 'var(--red-border)', overflow: 'hidden' }}>
           <button
             type="button"
-            onClick={() => { setShowDeleteSection(v => !v); setDeleteConfirm(''); setDeleteError(null); }}
+            aria-expanded={showDeleteSection}
+            onClick={() => { setShowDeleteSection(v => !v); setDeleteConfirm(''); setDeletePassword(''); setDeleteError(null); }}
             style={{
               width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
               padding: '1rem 1.4rem', background: 'transparent', border: 'none', cursor: 'pointer',
@@ -223,10 +251,15 @@ const Profile: React.FC = () => {
                 />
               </div>
 
+              <div className="field">
+                <label htmlFor="delete-password" className="field-label">{t('deletePassword')}</label>
+                <input id="delete-password" type="password" autoComplete="current-password" className="input-base"
+                  value={deletePassword} onChange={(event) => setDeletePassword(event.target.value)} disabled={deleteLoading} />
+              </div>
               <button
                 type="button"
                 onClick={onDeleteAccount}
-                disabled={deleteLoading || deleteConfirm !== 'DELETE'}
+                disabled={deleteLoading || !deletePassword || deleteConfirm !== 'DELETE'}
                 className="btn btn-red-solid"
                 style={{ width: '100%' }}
               >

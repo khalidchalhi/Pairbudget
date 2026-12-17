@@ -1,20 +1,18 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { usePocketStore } from '@/store/pocketStore';
-import { addTransaction, deleteTransaction, getPocket, leavePocket, updateTransaction } from '@/services/pocketService';
-import { removePocketFromUser, signOut, updateUserProfile } from '@/services/authService';
+import { addTransaction, deleteTransaction, ensurePocketInvite, getPocket, leavePocket, updateTransaction } from '@/services/pocketService';
+import { signOut, updateUserProfile } from '@/services/authService';
 import { exportUserData } from '@/services/exportService';
 import { formatCurrency, generateInviteLink } from '@/lib/utils';
 import { Pocket, Transaction } from '@/types';
 import MobileHeader from '@/components/ui/MobileHeader';
 import BottomNavigation from '@/components/ui/BottomNavigation';
-import StatCard from '@/components/ui/StatCard';
 import TransactionCard from '@/components/ui/TransactionCard';
-import WaitingOverlay from '@/components/ui/WaitingOverlay';
 import DesktopSidebar from '@/components/dashboard/DesktopSidebar';
 import DesktopHeader from '@/components/dashboard/DesktopHeader';
 import AddTransactionModal from '@/components/dashboard/AddTransactionModal';
@@ -27,7 +25,7 @@ import { useLoadUserNames } from '@/hooks/useLoadUserNames';
 import { toast } from 'sonner';
 import MobilePocketSheet from '@/components/ui/MobilePocketSheet';
 import {
-  Activity, ArrowRight, DollarSign, PocketCardIcon, Receipt, TrendingUp,
+  ArrowRight, ArrowUpRight, Download, LogOut, PairBudgetMark, Plus, Share2,
 } from '@/components/icons';
 
 interface DashboardProps {
@@ -47,6 +45,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
   const [showTransactionForm, setShowTransactionForm] = useState(false);
   const [transactionInitialType, setTransactionInitialType] = useState<'fund' | 'expense'>('fund');
   const [showInviteCode, setShowInviteCode] = useState(false);
+  const [preparingInvite, setPreparingInvite] = useState(false);
   const [showLeavePocketModal, setShowLeavePocketModal] = useState(false);
   const [showEditTransactionModal, setShowEditTransactionModal] = useState(false);
   const [showDeleteTransactionModal, setShowDeleteTransactionModal] = useState(false);
@@ -77,7 +76,6 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
   }, [user, userProfile, setUserProfile, setCurrentPocket]);
 
   // Loading
-  const [activeTab, setActiveTab] = useState('home');
   const [transactionLoading, setTransactionLoading] = useState(false);
   const [leavePocketLoading, setLeavePocketLoading] = useState(false);
   const [editTransactionLoading, setEditTransactionLoading] = useState(false);
@@ -114,9 +112,11 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
 
   const userRole = currentPocket?.roles[user?.uid || ''];
   const preferredCurrency = userProfile?.preferredCurrency;
+  const [balanceLabel, fundedLabel, spentLabel] = [currentBalance, totalFunds, totalExpenses]
+    .map(amount => formatCurrency(amount, { locale, currency: preferredCurrency }));
+  const figureWidth = (label: string) => ({ '--figure-length': Math.max(7, [...label].length) }) as CSSProperties;
   const canAddFunds = userRole === 'provider' || userRole === 'spender';
   const canAddExpenses = userRole === 'spender';
-  const isWaiting = transactionLoading || leavePocketLoading || exportDataLoading || editTransactionLoading || deleteTransactionLoading;
 
   const canManageTransaction = useCallback((transaction: Transaction) => {
     if (!user || !currentPocket) return false;
@@ -195,7 +195,6 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
     setLeavePocketLoading(true);
     try {
       await leavePocket(currentPocket.id, user.uid);
-      await removePocketFromUser(user.uid, currentPocket.id);
       const updatedPocketIds = (userProfile.pocketIds || []).filter(id => id !== currentPocket.id);
       const newCurrentPocketId = updatedPocketIds.length > 0 ? updatedPocketIds[0] : undefined;
       setUserProfile({ ...userProfile, pocketIds: updatedPocketIds, currentPocketId: newCurrentPocketId });
@@ -233,6 +232,20 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
     }
   }, [tDashboard, user]);
 
+  const handleInvite = useCallback(async () => {
+    if (!currentPocket || !user || preparingInvite) return;
+    setPreparingInvite(true);
+    try {
+      await ensurePocketInvite(currentPocket, user.uid);
+      setShowInviteCode(true);
+    } catch (error) {
+      logger.warn('Could not prepare pocket invite', { error });
+      toast.error(tDashboard('inviteError'));
+    } finally {
+      setPreparingInvite(false);
+    }
+  }, [currentPocket, preparingInvite, tDashboard, user]);
+
   const openEditTransactionModal = useCallback((transaction: Transaction) => {
     setSelectedTransaction(transaction);
     setShowEditTransactionModal(true);
@@ -249,10 +262,9 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
   }, []);
 
   const handleTabChange = useCallback((tab: string) => {
-    setActiveTab(tab);
     if (tab === 'history') router.push(`/${locale}/all-transactions`);
     else if (tab === 'settings') router.push(`/${locale}/profile`);
-    else if (tab === 'pockets') setShowMobilePocketSheet(true);
+    else if (tab === 'pockets') router.push(`/${locale}/pocket-setup`);
   }, [locale, router]);
 
   useEffect(() => {
@@ -281,7 +293,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
     return (
       <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
         <div className="lg:hidden">
-          <MobileHeader currentPocket={currentPocket} userProfile={userProfile} onPocketSelect={() => setShowMobilePocketSheet(true)} />
+          <MobileHeader currentPocket={currentPocket} userProfile={userProfile} onPocketSelect={() => router.push("/" + locale + "/pocket-setup")} />
         </div>
         <div className="hidden lg:block">
           <DesktopHeader
@@ -289,7 +301,6 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
             userRole={userRole}
             userProfile={userProfile}
             userName={userName}
-            onInvite={() => undefined}
             onProfile={() => router.push(`/${locale}/profile`)}
             onSignOut={handleSignOut}
             onPocketSwitcher={() => router.push(`/${locale}/pocket-setup`)}
@@ -312,7 +323,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
       {/* Mobile header */}
       <div className="lg:hidden">
-        <MobileHeader currentPocket={currentPocket} userProfile={userProfile} onPocketSelect={() => setShowMobilePocketSheet(true)} onInvite={() => setShowInviteCode(true)} />
+        <MobileHeader currentPocket={currentPocket} userProfile={userProfile} onPocketSelect={() => setShowMobilePocketSheet(true)} />
       </div>
 
       {/* Desktop header */}
@@ -322,7 +333,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
           userRole={userRole}
           userProfile={userProfile}
           userName={userName}
-          onInvite={() => setShowInviteCode(true)}
+
           onProfile={() => router.push(`/${locale}/profile`)}
           onSignOut={handleSignOut}
           onPocketSwitcher={() => router.push(`/${locale}/pocket-setup`)}
@@ -332,86 +343,68 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
       <div className="detail-shell" style={{ flex: 1 }}>
         {/* Sidebar (desktop only — handled via CSS) */}
         <DesktopSidebar
-          canAddFunds={canAddFunds}
-          canAddExpenses={canAddExpenses}
-          exportDataLoading={exportDataLoading}
-          onAddFunds={() => { setTransactionInitialType('fund'); setShowTransactionForm(true); }}
-          onAddExpense={() => { setTransactionInitialType('expense'); setShowTransactionForm(true); }}
-          onInvite={() => setShowInviteCode(true)}
-          onViewReports={() => router.push(`/${locale}/all-transactions`)}
-          onManagePockets={() => router.push(`/${locale}/pocket-setup`)}
-          onLeavePocket={() => setShowLeavePocketModal(true)}
-          onExportData={handleExportData}
+          onOverview={() => router.push('/' + locale + '/dashboard')}
+          onViewReports={() => router.push('/' + locale + '/all-transactions')}
+          onManagePockets={() => router.push('/' + locale + '/pocket-setup')}
         />
-
-        {/* Main */}
-        <div className="dmain">
+        <main className="dmain dashboard-main">
           {(isOffline || degradedMessage) && (
             <div className="alert alert-warning" role="status" aria-live="polite">
               {isOffline ? tDashboard('offlineBanner') : degradedMessage}
             </div>
           )}
 
-          {/* Pocket hero */}
-          <div className="pocket-hero">
-            <div className="ph-ico"><PocketCardIcon /></div>
+          <header className="dashboard-heading">
+            <div className="min-w-0">
+              <p>{tDashboard('sharedPocket')}</p>
+              <h1 dir="auto">{currentPocket.name}</h1>
+            </div>
+            <div className="page-actions dashboard-entry-actions">
+              {canAddFunds && (
+                <button type="button" className={'btn ' + (canAddExpenses ? 'btn-ghost' : 'btn-primary')} onClick={() => handleAddTransaction('fund')}>
+                  <ArrowUpRight size={18} /> {tDashboard('quickActions.addFunds')}
+                </button>
+              )}
+              {canAddExpenses && (
+                <button type="button" className="btn btn-primary" onClick={() => handleAddTransaction('expense')}>
+                  <Plus size={18} /> {tDashboard('quickActions.addExpense')}
+                </button>
+              )}
+            </div>
+          </header>
+
+          <dl className="balance-strip">
+            <div className="balance-primary">
+              <PairBudgetMark className="balance-mark" size={132} />
+              <dt>{tDashboard('stats.currentBalance')}</dt>
+              <dd style={figureWidth(balanceLabel)}><bdi>{balanceLabel}</bdi></dd>
+              <small>{tDashboard(currentBalance >= 0 ? 'stats.availableToSpend' : 'stats.overBudget')}</small>
+            </div>
             <div>
-              <div className="ph-name">{currentPocket.name}</div>
-              <div className="ph-sub">
-                {tDashboard('sharedPocket')} · {userRole === 'provider' ? tDashboard('role.provider') : tDashboard('role.spender')} · {tDashboard('memberCount', { count: Object.keys(currentPocket.roles).length })}
-              </div>
+              <dt>{tDashboard('stats.totalFunded')}</dt>
+              <dd style={figureWidth(fundedLabel)}><bdi>{fundedLabel}</bdi></dd>
             </div>
-            <div className="ph-spacer" />
-            <div style={{ textAlign: 'right' }}>
-              <div className="ph-bal-l">{tDashboard('stats.currentBalance')}</div>
-              <div className="ph-bal">{formatCurrency(Math.abs(currentBalance), { locale, currency: preferredCurrency })}</div>
+            <div>
+              <dt>{tDashboard('stats.totalSpent')}</dt>
+              <dd style={figureWidth(spentLabel)}><bdi>{spentLabel}</bdi></dd>
             </div>
-          </div>
+          </dl>
 
-          {/* Stats */}
-          <div className="stats-row">
-            <StatCard
-              title={tDashboard('stats.currentBalance')}
-              value={formatCurrency(Math.abs(currentBalance), { locale, currency: preferredCurrency })}
-              subtitle={currentBalance >= 0 ? tDashboard('stats.availableToSpend') : tDashboard('stats.overBudget')}
-              icon={DollarSign}
-              iconColor={currentBalance >= 0 ? 'green' : 'red'}
-            />
-            <StatCard
-              title={tDashboard('stats.totalFunded')}
-              value={formatCurrency(totalFunds, { locale, currency: preferredCurrency })}
-              subtitle={tDashboard('stats.moneyAdded')}
-              icon={TrendingUp}
-              iconColor="blue"
-            />
-            <StatCard
-              title={tDashboard('stats.totalSpent')}
-              value={formatCurrency(totalExpenses, { locale, currency: preferredCurrency })}
-              subtitle={tDashboard('stats.moneySpent')}
-              icon={Activity}
-              iconColor="orange"
-            />
-          </div>
-
+          <div className="dashboard-content">
           {/* Transactions */}
-          <div className="tx-card">
+          <section className="tx-card" aria-labelledby="recent-transactions">
             <div className="tx-card-head">
-              <span className="tx-card-title">{tDashboard('recentTransactions.title')}</span>
+              <h2 className="tx-card-title" id="recent-transactions">{tDashboard('recentTransactions.title')}</h2>
               <button type="button" className="btn btn-ghost btn-sm" onClick={() => router.push(`/${locale}/all-transactions`)}>
-                {tDashboard('recentTransactions.viewAll')} <ArrowRight size={13} />
+                {tDashboard('recentTransactions.viewAll')} <ArrowRight size={16} className="directional" />
               </button>
             </div>
 
             {recentTransactions.length === 0 ? (
-              <div style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
-                <div style={{ width: 56, height: 56, borderRadius: 14, background: 'var(--bg2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-                  <Receipt size={26} style={{ color: 'var(--text-faint)' }} />
-                </div>
-                <h3 className="t-head" style={{ fontSize: '1rem', marginBottom: '.4rem' }}>{tDashboard('recentTransactions.noTransactions')}</h3>
-                <p style={{ fontSize: '.875rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
-                  {tDashboard('recentTransactions.noTransactionsDesc')}
-                </p>
-                <button type="button" className="btn btn-primary" onClick={() => setShowTransactionForm(true)}>
+              <div className="empty-panel">
+                <h3>{tDashboard('recentTransactions.noTransactions')}</h3>
+                <p>{tDashboard('recentTransactions.noTransactionsDesc')}</p>
+                <button type="button" className="btn btn-primary" onClick={() => handleAddTransaction(canAddExpenses ? 'expense' : 'fund')}>
                   {tDashboard('recentTransactions.addTransaction')}
                 </button>
               </div>
@@ -428,14 +421,33 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
                 />
               ))
             )}
+          </section>
+          <aside className="card pocket-details" aria-labelledby="pocket-details">
+            <h2 className="tx-card-title" id="pocket-details">{tDashboard('pocketDetails')}</h2>
+            <div className="pocket-detail-meta">
+              <span>{tDashboard('role.' + userRole)}</span>
+              <span>{tDashboard('memberCount', { count: currentPocket.participants.length })}</span>
+            </div>
+            {currentPocket.participants.length < 2 && (
+              <button type="button" className="btn btn-ghost" onClick={handleInvite} disabled={preparingInvite}>
+                <Share2 size={18} /> {tDashboard('quickActions.invitePartner')}
+              </button>
+            )}
+            <button type="button" className="btn btn-ghost" onClick={handleExportData} disabled={exportDataLoading}>
+              <Download size={18} /> {tDashboard('quickActions.exportData')}
+            </button>
+            <button type="button" className="btn btn-text text-danger" onClick={() => setShowLeavePocketModal(true)}>
+              <LogOut size={18} /> {tDashboard('quickActions.leavePocket')}
+            </button>
+          </aside>
           </div>
-        </div>
+        </main>
       </div>
 
       {/* Mobile bottom nav */}
       <div className="lg:hidden">
         <BottomNavigation
-          activeTab={activeTab}
+          activeTab="home"
           onTabChange={handleTabChange}
           onAddTransaction={handleAddTransaction}
           canAddFunds={canAddFunds}
@@ -491,7 +503,6 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
         isLeaving={leavePocketLoading}
       />
 
-      <WaitingOverlay isVisible={isWaiting} label={tCommon('loading')} />
     </div>
   );
 };

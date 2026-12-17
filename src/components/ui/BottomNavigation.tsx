@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { useTranslations } from 'next-intl';
+import MobileModal from '@/components/ui/MobileModal';
 import { ArrowDownRight, ArrowUpRight, History, Home, Layers, Plus, User } from '@/components/icons';
 
 interface BottomNavigationProps {
@@ -26,21 +27,8 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
 
   return (
     <>
-      {showAddMenu && (
-        <>
-          <button
-            type="button"
-            aria-label={tNav('closeAddMenu')}
-            className="sheet-overlay"
-            onClick={() => setShowAddMenu(false)}
-            style={{ border: 'none', cursor: 'pointer' }}
-          />
-          <div className="sheet">
-            <div className="sheet-handle" />
-            <div className="sheet-head">
-              <span className="sheet-title">{tNav('addTransaction')}</span>
-            </div>
-            <div className="sheet-body">
+      <MobileModal isOpen={showAddMenu} onClose={() => setShowAddMenu(false)} title={tNav('addTransaction')}>
+        <div className="modal-body sheet-body">
               {canAddFunds && (
                 <button
                   type="button"
@@ -71,10 +59,8 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
                   </div>
                 </button>
               )}
-            </div>
-          </div>
-        </>
-      )}
+        </div>
+      </MobileModal>
 
       <nav className="bnav" aria-label={tNav('label')}>
         <button type="button" className={`bnav-item ${activeTab === 'home' ? 'active' : ''}`} onClick={() => onTabChange('home')}>

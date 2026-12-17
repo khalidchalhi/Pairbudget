@@ -1,40 +1,64 @@
 import { expect, test } from '@playwright/test';
-import { byTextButton, goToLocale, openAuthSignup } from '../utils/app';
+import { register } from '../utils/app';
 
-test.describe('critical flows', () => {
-  test.skip(!process.env.RUN_E2E_FULL, 'Set RUN_E2E_FULL=1 to run full E2E against configured Firebase project.');
+test.describe('shared pocket lifecycle', () => {
+  test.skip(
+    process.env.RUN_E2E_FULL !== '1' || process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR !== 'true',
+    'Run with the Firebase demo emulators and RUN_E2E_FULL=1.',
+  );
 
-  test('signup -> pocket create -> invite -> join flow', async ({ page }) => {
-    await goToLocale(page, 'en');
-    await openAuthSignup(page);
+  test('two members join, write, and sync a shared ledger', async ({ page, browser }, testInfo) => {
+    test.setTimeout(65_000);
+    const suffix = Date.now() + '-' + testInfo.project.name.replace(/\s+/g, '-').toLowerCase();
+    const pocketName = 'Household budget';
+    await page.goto('/en');
+    await page.getByRole('button', { name: 'Get Started' }).click();
+    await register(page, 'Nora Brooks', 'provider-' + suffix + '@example.test');
 
-    await page.getByPlaceholder(/email|auth\.email/i).fill('e2e-user-a@example.com');
-    await page.getByPlaceholder(/password|auth\.password/i).fill('Password123!@#456');
-    await page.getByPlaceholder(/full name|auth\.name/i).fill('E2E User A');
-    await page.getByLabel(/terms|agree/i).check();
-    await byTextButton(page, /sign up|auth\.signUp/i).click();
+    await page.getByLabel('Pocket Name').fill(pocketName);
+    await page.getByRole('button', { name: 'Create Pocket', exact: true }).click();
+    await expect(page.getByRole('heading', { name: pocketName })).toBeVisible();
+    await page.getByRole('button', { name: 'Add Transaction', exact: true }).click();
+    const fundForm = page.getByRole('dialog');
+    await fundForm.getByLabel('Amount').fill('3600.50');
+    await fundForm.getByLabel('Description').fill('December household money');
+    await fundForm.getByRole('button', { name: 'Add Funds', exact: true }).click();
+    await expect(page.getByText('December household money', { exact: true })).toBeVisible();
 
-    await expect(page).toHaveURL(/dashboard|pocket-setup/);
-  });
+    await page.getByRole('button', { name: 'Invite Partner', exact: true }).click();
+    const invite = await page.getByRole('textbox', { name: 'Invite Link' }).inputValue();
+    const code = invite.match(/code=([A-Z0-9]{6})/)?.[1];
+    expect(code).toBeTruthy();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).not.toBeVisible();
 
-  test('login -> add funds -> add expense -> verify balance updates', async ({ page }) => {
-    await goToLocale(page, 'en');
-    await byTextButton(page, /sign in|navigation\.signIn/i).click();
-    await page.getByPlaceholder(/email|auth\.email/i).fill('e2e-user-a@example.com');
-    await page.getByPlaceholder(/password|auth\.password/i).fill('Password123!@#456');
-    await byTextButton(page, /sign in|auth\.signIn/i).click();
+    const partner = await browser.newContext({ baseURL: page.url(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    try {
+      const phone = await partner.newPage();
+      await phone.goto('/en/join?code=' + code);
+      await expect(phone.getByRole('heading', { name: 'Sign In', exact: true })).toBeVisible();
+      await phone.getByRole('button', { name: 'Sign Up', exact: true }).click();
+      await register(phone, 'Lina Brooks', 'spender-' + suffix + '@example.test');
+      await phone.getByRole('button', { name: 'Join Pocket', exact: true }).click();
+      await expect(phone.getByRole('heading', { name: pocketName })).toBeVisible();
 
-    await expect(page).toHaveURL(/dashboard/);
-    await byTextButton(page, /add funds|dashboard\.quickActions\.addFunds/i).first().click();
-    await page.getByLabel(/amount/i).fill('200');
-    await page.getByLabel(/description/i).fill('E2E deposit');
-    await byTextButton(page, /add funds/i).last().click();
-  });
+      await phone.getByRole('button', { name: 'Add', exact: true }).click();
+      await phone.getByRole('button', { name: /add expense/i }).click();
+      const expenseForm = phone.getByRole('dialog');
+      await expenseForm.getByLabel('Amount').fill('235.25');
+      await expenseForm.getByLabel('Description').fill('Weekly groceries');
+      await expenseForm.getByLabel('Category').selectOption('Groceries');
+      await expenseForm.getByRole('button', { name: 'Record Expense', exact: true }).last().click();
+      await expect(page.getByText('Weekly groceries', { exact: true })).toBeVisible();
+      await expect(phone.locator('.balance-primary')).toContainText('3,365.25');
 
-  test('join by invite and multi-locale routing smoke', async ({ page }) => {
-    await goToLocale(page, 'fr');
-    await expect(page).toHaveURL(/\/fr/);
-    await goToLocale(page, 'ar');
-    await expect(page).toHaveURL(/\/ar/);
+      await phone.goto('/en/all-transactions');
+      await expect(phone.getByText('Weekly groceries', { exact: true })).toBeVisible();
+      await phone.getByRole('textbox', { name: 'Search' }).fill('Weekly');
+      await expect(phone.getByText('December household money', { exact: true })).not.toBeVisible();
+      await expect(phone.getByText('Weekly groceries', { exact: true })).toBeVisible();
+    } finally {
+      await partner.close();
+    }
   });
 });

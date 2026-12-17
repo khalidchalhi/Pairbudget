@@ -25,10 +25,20 @@ npm run test
 npm run build
 ```
 
-Also deploy Firestore rules and indexes when they changed:
+## Coordinating a Firebase and Vercel release
+
+The app and Firestore rules must agree on membership, invites, and transaction balance updates. Confirm the Firebase project against the app's production configuration before touching the live database.
+
+1. Save the active Firestore release ID and its rules source from the Firebase console or Rules API. The active rules can differ from the copy in Git. Record the current production deployment in Vercel.
+2. Apply additive Firestore indexes and wait for the new indexes to reach `READY`. Keep existing indexes until the new app has passed its smoke checks.
+3. Build a preview from the release branch. Verify the public pages there and run the authenticated lifecycle against the Firebase emulators before changing production rules.
+4. Publish the validated rules and release the matching Vercel build in the same release window. Verify the deployed ruleset ID and the production app deployment. The rules can take several minutes to propagate.
+
+Run each Firebase deployment against the verified project ID:
 
 ```bash
-firebase deploy --only firestore:rules,firestore:indexes
+npx firebase deploy --only firestore:indexes --project "$FIREBASE_PROJECT_ID"
+npx firebase deploy --only firestore:rules --project "$FIREBASE_PROJECT_ID"
 ```
 
 ## Smoke Routes
@@ -36,8 +46,8 @@ firebase deploy --only firestore:rules,firestore:indexes
 Check each route in English, then spot-check French and Arabic layout direction:
 
 - `/en`
-- `/en/login`
-- `/en/signup`
+- `/en?auth=login`
+- `/en?auth=signup`
 - `/en/privacy`
 - `/en/terms`
 - `/en/join`
@@ -84,12 +94,12 @@ Vercel rollback:
 
 1. Open the Vercel deployment list.
 2. Promote the last known-good production deployment.
-3. Confirm `/en`, `/en/login`, `/en/dashboard`, and `/en/profile` smoke routes.
+3. Confirm `/en`, `/en?auth=login`, `/en/dashboard`, and `/en/profile` smoke routes.
 4. Leave the failing deployment linked in the incident notes.
 
 Firebase rollback:
 
-1. Firestore rules: redeploy the previous `firestore.rules` from Git.
+1. Firestore rules: restore the compatible published ruleset recorded before the release, or deploy a reviewed fix if restoring that ruleset would weaken data access.
 2. Firestore indexes: deploy the previous `firestore.indexes.json` if an index deploy caused query regressions.
 3. Cloud Functions: redeploy the previous functions commit with `firebase deploy --only functions`.
 

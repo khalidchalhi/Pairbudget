@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { logger } from '@/lib/logger';
 import { joinPocket } from '@/services/pocketService';
-import { updateUserProfile } from '@/services/authService';
+import { getUserProfile } from '@/services/authService';
 import { usePocketStore } from '@/store/pocketStore';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import LanguageSelector from '@/components/LanguageSelector';
@@ -20,7 +20,7 @@ function JoinPageContent() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [selectedRole, setSelectedRole] = useState<UserRole>('spender');
-  const { user, userProfile, setUserProfile } = useAuthStore();
+  const { user, userProfile, setUserProfile, loading: authLoading } = useAuthStore();
   const { setCurrentPocket } = usePocketStore();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -31,9 +31,9 @@ function JoinPageContent() {
   const inviteCode = searchParams.get('code');
 
   useEffect(() => {
-    if (!inviteCode) return;
-    if (!user) router.push(`/${locale}`);
-  }, [inviteCode, user, router, locale]);
+    if (!inviteCode || authLoading || user) return;
+    router.replace(`/${locale}?auth=login&invite=${encodeURIComponent(inviteCode)}`);
+  }, [inviteCode, authLoading, user, router, locale]);
 
   const handleJoin = async () => {
     if (!user || !userProfile || !inviteCode) return;
@@ -42,9 +42,8 @@ function JoinPageContent() {
     try {
       const pocket = await joinPocket(inviteCode, user.uid, selectedRole);
       if (!pocket) throw new Error(t('joinError'));
-      const updatedPocketIds = [...(userProfile.pocketIds || []), pocket.id];
-      await updateUserProfile(user.uid, { currentPocketId: pocket.id, pocketIds: updatedPocketIds });
-      setUserProfile({ ...userProfile, currentPocketId: pocket.id, pocketIds: updatedPocketIds });
+      const updatedProfile = await getUserProfile(user.uid);
+      if (updatedProfile) setUserProfile(updatedProfile);
       setCurrentPocket(pocket);
       router.push(`/${locale}/dashboard`);
     } catch (err: unknown) {
@@ -91,13 +90,12 @@ function JoinPageContent() {
           </div>
         ) : (
           <>
-            <span className="setup-kicker">{t('kicker')}</span>
             <h1 className="setup-h">{t('title')}</h1>
             <p className="setup-sub">{t.rich('body', {
               code: () => <strong style={{ color: 'var(--primary)', fontFamily: 'var(--f-head)' }}>{inviteCode}</strong>,
             })}</p>
 
-            {error && <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{error}</div>}
+            {error && <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>{error}</div>}
 
             <span className="field-label" style={{ display: 'block', marginBottom: '.65rem' }}>{t('yourRole')}</span>
             <RoleSelector value={selectedRole} onChange={setSelectedRole} />

@@ -29,6 +29,10 @@
     "getStarted": "Get Started"
   },
   "auth": {
+    "profileUnavailable": "Your profile couldn’t load",
+    "retryProfile": "Try again",
+    "leaveSession": "Sign out",
+    "backHome": "Back to home",
     "signIn": "Sign In",
     "signUp": "Sign Up",
     "email": "Email",
@@ -66,6 +70,7 @@
       "cacheCleared": "Cache cleared. Please try signing in again."
     },
     "errors": {
+      "network": "Check your connection and try again.",
       "unexpected": "An unexpected error occurred. Please try again.",
       "emailInUse": "This email address is already registered. Please sign in instead or use a different email.",
       "weakPassword": "Password is too weak. Please choose a stronger password.",
@@ -90,9 +95,16 @@
     "ar": "العربية"
   },
   "landing": {
+    "headline": "Keep a household budget together",
+    "preview": {
+      "caption": "Example pocket",
+      "funding": "Monthly funding",
+      "groceries": "Groceries",
+      "bills": "Bills"
+    },
     "heroTitle": "Expense Tracking",
     "heroSubtitle": "Made for Two",
-    "heroDescription": "Perfect for couples, families, and partners. Track shared expenses, manage budgets together, and keep your financial goals in sync.",
+    "heroDescription": "One shared pocket for the bills, groceries, and everyday expenses you both pay for.",
     "startJourney": "Start Your Journey",
     "quickStats": {
       "peoplePerPocket": "People per Pocket",
@@ -129,6 +141,10 @@
     }
   },
   "dashboard": {
+    "pocketDetails": "Pocket details",
+    "overview": "Overview",
+    "inviteError": "Could not prepare this invite. Try again.",
+    "switchError": "Could not switch pockets. Try again.",
     "brand": "PairBudget",
     "welcome": "Welcome",
     "sharedPocket": "Shared Pocket",
@@ -212,6 +228,7 @@
       "pocketSelectionMoved": "Pocket selection has been moved to a dedicated page"
     },
     "invite": {
+      "copyFailed": "Select the link to copy it manually.",
       "body": "Share this link with your partner so they can join the pocket.",
       "linkLabel": "Invite Link",
       "copyLink": "Copy invite link",
@@ -223,6 +240,7 @@
     }
   },
   "transactions": {
+    "visibleTotals": "Totals for the results shown",
     "title": "All Transactions",
     "description": "Complete history of all transactions in",
     "searchPlaceholder": "Search transactions...",
@@ -410,6 +428,9 @@
     }
   },
   "profile": {
+    "deletePassword": "Current password",
+    "deletePasswordError": "That password did not match. Try again.",
+    "signOutError": "Could not sign out. Try again.",
     "title": "Profile",
     "displayName": "Display Name",
     "namePlaceholder": "Your full name",

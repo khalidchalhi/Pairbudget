@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import '@fontsource-variable/dm-sans';
+import '@fontsource-variable/newsreader';
+import '@fontsource-variable/noto-sans-arabic';
 import "./globals.css";
 import AppToaster from '@/components/AppToaster';
 import FirebaseErrorBoundary from '@/components/FirebaseErrorBoundary';
@@ -17,7 +20,7 @@ export const viewport: Viewport = {
   minimumScale: 1,
   userScalable: true,
   viewportFit: "cover",
-  themeColor: "#2d6a4f",
+  themeColor: "#f5f1eb",
 };
 
 export default function RootLayout({

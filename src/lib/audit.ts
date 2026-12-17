@@ -23,6 +23,7 @@ const writeAuditLogCallable = httpsCallable<AuditLogInput, { ok: boolean }>(func
  * Requests a trusted callable function to write an audit event.
  */
 export const writeAuditLog = async (entry: AuditLogInput): Promise<void> => {
+  if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true') return;
   try {
     await writeAuditLogCallable({
       ...entry,

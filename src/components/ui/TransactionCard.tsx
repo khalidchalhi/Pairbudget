@@ -19,14 +19,6 @@ interface TransactionCardProps {
   showActions?: boolean;
 }
 
-const categoryTagClass = (cat?: string): string => {
-  if (!cat) return 'tag-green';
-  const lower = cat.toLowerCase();
-  if (lower.includes('grocer') || lower.includes('food')) return 'tag-green';
-  if (lower.includes('bill') || lower.includes('utility') || lower.includes('rent')) return 'tag-amber';
-  return 'tag-green';
-};
-
 const TransactionCardComponent: React.FC<TransactionCardProps> = ({
   transaction, userName, currency, onEdit, onDelete, showActions = false,
 }) => {
@@ -36,22 +28,22 @@ const TransactionCardComponent: React.FC<TransactionCardProps> = ({
 
   return (
     <div className="tx-row">
-      <div className={`tx-dir ${isFund ? 'up' : 'dn'}`}>
+      <div className={`tx-dir ${isFund ? 'up' : 'dn'}`} aria-hidden="true">
         {isFund ? <ArrowUpRight /> : <ArrowDownRight />}
       </div>
       <div className="tx-body">
         {/* Line 1: name + amount */}
         <div className="tx-top">
-          <span className="tx-name">{transaction.description}</span>
-          <span className={`tx-amt ${isFund ? 'up' : 'dn'}`}>
+          <span className="tx-name" dir="auto">{transaction.description}</span>
+          <bdi className={`tx-amt ${isFund ? 'up' : 'dn'}`}>
             {isFund ? '+' : '−'}{formatCurrency(transaction.amount, { locale, currency })}
-          </span>
+          </bdi>
         </div>
         {/* Line 2: meta + actions */}
         <div className="tx-bottom">
           <div className="tx-meta">
             {transaction.category && (
-              <span className={`tag ${categoryTagClass(transaction.category)}`}>
+              <span className="tx-category">
                 {transaction.category}
               </span>
             )}
@@ -61,13 +53,13 @@ const TransactionCardComponent: React.FC<TransactionCardProps> = ({
           {showActions && (
             <div className="tx-acts">
               {onEdit && (
-                <button type="button" onClick={onEdit} className="btn btn-icon btn-ghost btn-sm" aria-label={tTransactions('editTransaction')}>
-                  <Pencil size={12} />
+                <button type="button" onClick={onEdit} className="btn btn-icon btn-text" aria-label={tTransactions('editTransaction')}>
+                  <Pencil size={16} />
                 </button>
               )}
               {onDelete && (
-                <button type="button" onClick={onDelete} className="btn btn-icon btn-red btn-sm" aria-label={tTransactions('deleteTransaction')}>
-                  <Trash2 size={12} />
+                <button type="button" onClick={onDelete} className="btn btn-icon btn-text text-danger" aria-label={tTransactions('deleteTransaction')}>
+                  <Trash2 size={16} />
                 </button>
               )}
             </div>

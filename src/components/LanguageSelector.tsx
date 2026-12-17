@@ -13,6 +13,7 @@ const LanguageSelector: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
   const t = useTranslations('languages');
+  const tCommon = useTranslations('common');
   const { user, userProfile, setUserProfile } = useAuthStore();
 
   const languages = [
@@ -33,7 +34,7 @@ const LanguageSelector: React.FC = () => {
     }
     const pathSegments = pathname.split('/').filter(Boolean);
     const currentPath = pathSegments.length > 1 ? '/' + pathSegments.slice(1).join('/') : '';
-    router.push(`/${newLocale}${currentPath}`);
+    router.push(`/${newLocale}${currentPath}${window.location.search}`);
   };
 
   return (
@@ -41,7 +42,7 @@ const LanguageSelector: React.FC = () => {
       value={locale}
       onChange={(e) => handleLanguageChange(e.target.value)}
       className="lang-sel"
-      aria-label="Language"
+      aria-label={tCommon('language')}
     >
       {languages.map((lang) => (
         <option key={lang.code} value={lang.code}>{lang.name}</option>

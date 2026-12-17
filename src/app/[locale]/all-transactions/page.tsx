@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { QueryDocumentSnapshot } from 'firebase/firestore';
 import { useAuthStore } from '@/store/authStore';
 import { usePocketStore } from '@/store/pocketStore';
-import { deleteTransaction, fetchTransactionsPage, updateTransaction } from '@/services/pocketService';
+import { deleteTransaction, fetchTransactionsPage, getPocket, updateTransaction } from '@/services/pocketService';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { APP_LIMITS } from '@/constants/config';
@@ -18,7 +18,7 @@ import EditTransactionModal from '@/components/dashboard/EditTransactionModal';
 import DeleteTransactionModal from '@/components/dashboard/DeleteTransactionModal';
 import { toast } from 'sonner';
 import {
-  Activity, ArrowLeft, DollarSign, Download, Filter, Receipt, Search, TrendingUp, X,
+  ArrowLeft, Download, Filter, Search, X,
 } from '@/components/icons';
 import { useLoadUserNames } from '@/hooks/useLoadUserNames';
 
@@ -31,9 +31,15 @@ export default function AllTransactionsPage() {
   const locale = useLocale();
   const t = useTranslations('transactions');
   const tCommon = useTranslations('common');
-  const { user, userProfile } = useAuthStore();
+  const { user, userProfile, loading: authLoading } = useAuthStore();
   const preferredCurrency = userProfile?.preferredCurrency;
-  const currentPocket = usePocketStore(state => state.currentPocket);
+  const pocketStore = usePocketStore(state => state.currentPocket);
+  const selectedPocketId = userProfile?.currentPocketId;
+  const [loadedPocket, setLoadedPocket] = useState<typeof pocketStore>(null);
+  const [pocketLoadFailed, setPocketLoadFailed] = useState(false);
+  const currentPocket = pocketStore?.id === selectedPocketId ? pocketStore
+    : loadedPocket?.id === selectedPocketId ? loadedPocket : null;
+  const requestId = useRef(0);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -74,8 +80,26 @@ export default function AllTransactionsPage() {
     return f;
   }, [transactionsWithUsers, searchTerm, filterType, filterCategory]);
 
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) { router.replace('/' + locale); return; }
+    if (!selectedPocketId) {
+      if (userProfile) router.replace('/' + locale + '/dashboard');
+      return;
+    }
+    if (pocketStore?.id === selectedPocketId) return;
+    let active = true;
+    getPocket(selectedPocketId).then((pocket) => {
+      if (!active) return;
+      if (!pocket) router.replace('/' + locale + '/dashboard');
+      else setLoadedPocket(pocket);
+    }).catch(() => { if (active) setPocketLoadFailed(true); });
+    return () => { active = false; };
+  }, [authLoading, locale, pocketStore?.id, router, selectedPocketId, user, userProfile]);
+
   const loadTransactions = async (reset = false) => {
     if (!currentPocket) return;
+    const id = ++requestId.current;
     if (reset) setLoading(true); else setIsLoadingMore(true);
     setLoadError(null);
     try {
@@ -92,6 +116,7 @@ export default function AllTransactionsPage() {
         },
         reset ? undefined : pageCursor ?? undefined
       );
+      if (requestId.current !== id) return;
       setTransactions(prev => {
         const base = reset ? [] : prev;
         const ids = new Set(base.map(t => t.id));
@@ -102,12 +127,16 @@ export default function AllTransactionsPage() {
       setPageCursor(result.cursor);
       setHasMore(result.hasMore);
     } catch (error) {
+      if (requestId.current !== id) return;
       logger.error('Error loading transactions', { error, context: { pocketId: currentPocket?.id } });
       const message = error instanceof Error ? error.message : t('loadError');
       setLoadError(message);
       toast.error(message);
     } finally {
-      if (reset) setLoading(false); else setIsLoadingMore(false);
+      if (requestId.current === id) {
+        setLoading(false);
+        setIsLoadingMore(false);
+      }
     }
   };
 
@@ -116,21 +145,22 @@ export default function AllTransactionsPage() {
     setTransactions([]);
     setPageCursor(null);
     setHasMore(true);
-    loadTransactions(true);
+    void loadTransactions(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPocket?.id, filterType, filterCategory, dateFrom, dateTo]);
 
-  const totalFunds = transactionsWithUsers.filter(t => t.type === 'fund').reduce((s, t) => s + t.amount, 0);
-  const totalExpenses = transactionsWithUsers.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+  const totalFunds = filteredTransactions.filter(t => t.type === 'fund').reduce((s, t) => s + t.amount, 0);
+  const totalExpenses = filteredTransactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
   const netBalance = totalFunds - totalExpenses;
 
-  const handleExport = () => {
-    const csv = [
-      [t('csv.date'), t('csv.type'), t('csv.category'), t('csv.description'), t('csv.amount'), t('csv.user')].join(','),
+  const handleExport = async () => {
+    const { serializeCsv } = await import('@/services/exportService');
+    const csv = serializeCsv([
+      [t('csv.date'), t('csv.type'), t('csv.category'), t('csv.description'), t('csv.amount'), t('csv.user')],
       ...filteredTransactions.map(tx => [
-        formatDate(tx.date, locale), tx.type, tx.category, `"${tx.description}"`, tx.amount, tx.userName || t('unknown'),
-      ].join(',')),
-    ].join('\n');
+        formatDate(tx.date, locale), tx.type, tx.category, tx.description, tx.amount, tx.userName || t('unknown'),
+      ]),
+    ]);
     const blob = new Blob([csv], { type: 'text/csv' });
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -207,6 +237,16 @@ export default function AllTransactionsPage() {
     return () => window.removeEventListener('keydown', handleKeydown);
   }, [locale, router]);
 
+  if (pocketLoadFailed) {
+    return (
+      <main className="ledger-main">
+        <h1 className="pt-title">{t('loadError')}</h1>
+        <button type="button" className="btn btn-ghost" onClick={() => router.replace('/' + locale + '/dashboard')}>
+          {t('backToDashboard')}
+        </button>
+      </main>
+    );
+  }
   if (!user || !currentPocket) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'var(--bg)' }}>
@@ -226,12 +266,9 @@ export default function AllTransactionsPage() {
           className="btn btn-icon btn-ghost"
           aria-label={t('backToDashboard')}
         >
-          <ArrowLeft size={15} />
+          <ArrowLeft size={18} className="directional" />
         </button>
-        <div>
-          <div className="nav-name">{t('title')}</div>
-          <div style={{ fontSize: '.7rem', color: 'var(--text-muted)' }}>{currentPocket.name}</div>
-        </div>
+        <span className="nav-name">PairBudget</span>
         <div className="nav-spacer" />
         <div className="nav-right">
           <button
@@ -239,12 +276,14 @@ export default function AllTransactionsPage() {
             onClick={() => setShowFilters(v => !v)}
             className={`btn btn-icon ${showFilters ? 'btn-secondary' : 'btn-ghost'}`}
             aria-label={t('toggleFilters')}
+            aria-expanded={showFilters}
           >
             <Filter size={15} />
           </button>
           <button
             type="button"
             onClick={handleExport}
+            disabled={loading || Boolean(loadError) || filteredTransactions.length === 0}
             className="btn btn-icon btn-ghost"
             title={t('exportData')}
             aria-label={t('exportData')}
@@ -254,31 +293,23 @@ export default function AllTransactionsPage() {
         </div>
       </nav>
 
-      <main style={{ maxWidth: 1100, margin: '0 auto', padding: '1.75rem 2rem 5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-        {/* Stats */}
-        <div className="stats-row">
-          <StatCard
-            title={t('totalFunds')}
-            value={formatCurrency(totalFunds, { locale, currency: preferredCurrency })}
-            subtitle={t('addedThisMonth')}
-            icon={TrendingUp}
-            iconColor="green"
-          />
-          <StatCard
-            title={t('totalExpenses')}
-            value={formatCurrency(totalExpenses, { locale, currency: preferredCurrency })}
-            subtitle={t('spentThisMonth')}
-            icon={Activity}
-            iconColor="orange"
-          />
-          <StatCard
-            title={t('netBalance')}
-            value={formatCurrency(Math.abs(netBalance), { locale, currency: preferredCurrency })}
-            subtitle={netBalance >= 0 ? t('remainingFunds') : t('overspent')}
-            icon={DollarSign}
-            iconColor={netBalance >= 0 ? 'blue' : 'red'}
-          />
-        </div>
+      <main className="ledger-main">
+        <header className="dashboard-heading">
+          <div className="min-w-0">
+            <p dir="auto">{currentPocket.name}</p>
+            <h1>{t('title')}</h1>
+          </div>
+        </header>
+        {!loading && !loadError && filteredTransactions.length > 0 && (
+          <section aria-label={t('visibleTotals')}>
+            <p className="ledger-totals-label">{t('visibleTotals')}</p>
+            <div className="stats-row">
+              <StatCard title={t('totalFunds')} value={formatCurrency(totalFunds, { locale, currency: preferredCurrency })} />
+              <StatCard title={t('totalExpenses')} value={formatCurrency(totalExpenses, { locale, currency: preferredCurrency })} />
+              <StatCard title={t('netBalance')} value={formatCurrency(netBalance, { locale, currency: preferredCurrency })} />
+            </div>
+          </section>
+        )}
 
         {/* Filters */}
         <div className="card card-padded">
@@ -288,7 +319,8 @@ export default function AllTransactionsPage() {
               <input
                 id="transaction-search"
                 type="text"
-                placeholder={t('searchPlaceholder')}
+                aria-label={tCommon('search')}
+                placeholder={tCommon('search')}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="input-base with-icon"
@@ -297,7 +329,7 @@ export default function AllTransactionsPage() {
           </div>
 
           {showFilters && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '.85rem' }}>
+            <div className="ledger-filters">
               <div className="field" style={{ marginBottom: 0 }}>
                 <label htmlFor="filter-type" className="field-label">{t('filterType')}</label>
                 <select
@@ -384,9 +416,6 @@ export default function AllTransactionsPage() {
             ))
           ) : (
             <div style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
-              <div style={{ width: 56, height: 56, borderRadius: 14, background: 'var(--bg2)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 1rem' }}>
-                <Receipt size={26} style={{ color: 'var(--text-faint)' }} />
-              </div>
               <h3 className="t-head" style={{ fontSize: '1rem', marginBottom: '.4rem' }}>
                 {hasFilters ? t('noTransactionsFound') : t('noTransactionsRecorded')}
               </h3>

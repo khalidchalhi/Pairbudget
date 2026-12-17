@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useLocale } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { usePocketStore } from '@/store/pocketStore';
 import { logger } from '@/lib/logger';
@@ -20,6 +20,7 @@ const PocketSelection: React.FC = () => {
   const { setCurrentPocket } = usePocketStore();
   const router = useRouter();
   const locale = useLocale();
+  const t = useTranslations('pocketSetup');
   const [userPockets, setUserPockets] = useState<Pocket[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateNew, setShowCreateNew] = useState(false);
@@ -111,12 +112,14 @@ const PocketSelection: React.FC = () => {
       <div className="pockets-inner">
         <div className="page-top-row">
           <div>
-            <span className="pt-eye">My Pockets</span>
-            <div className="pt-title">Choose Your Pocket</div>
+            <h1 className="pt-title">Choose Your Pocket</h1>
             <div className="pt-sub">
               You have {userPockets.length} pocket{userPockets.length !== 1 ? 's' : ''} available — select one to continue.
             </div>
           </div>
+          <button type="button" className="btn btn-primary" onClick={() => setShowCreateNew(true)}>
+            {t('newPocket')}
+          </button>
         </div>
 
         {loading ? (
@@ -128,7 +131,6 @@ const PocketSelection: React.FC = () => {
             pockets={userPockets}
             onSelect={handlePocketSelect}
             onDelete={() => { /* Disabled in selection view */ }}
-            onCreate={() => setShowCreateNew(true)}
             locale={locale}
             preferredCurrency={userProfile?.preferredCurrency}
             isLoading={!!loadingPocketId}

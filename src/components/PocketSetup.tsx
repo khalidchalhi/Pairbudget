@@ -7,7 +7,7 @@ import { useAuthStore } from '@/store/authStore';
 import { usePocketStore } from '@/store/pocketStore';
 import { logger } from '@/lib/logger';
 import { createPocket, deletePocket, getPocket, joinPocket } from '@/services/pocketService';
-import { addPocketToUser, getUserProfile, removePocketFromUser, signOut } from '@/services/authService';
+import { getUserProfile, signOut, updateUserProfile } from '@/services/authService';
 import { Pocket, UserRole } from '@/types';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import LanguageSelector from '@/components/LanguageSelector';
@@ -80,9 +80,8 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
     setError('');
     try {
       const pocket = await createPocket(name.trim(), user.uid, role);
-      await addPocketToUser(user.uid, pocket.id);
-      const updatedPocketIds = [...(userProfile.pocketIds || []), pocket.id];
-      setUserProfile({ ...userProfile, currentPocketId: pocket.id, pocketIds: updatedPocketIds });
+      const updatedProfile = await getUserProfile(user.uid);
+      if (updatedProfile) setUserProfile(updatedProfile);
       setCurrentPocket(pocket);
       if (onSuccess) onSuccess();
       else router.push(`/${locale}/dashboard`);
@@ -100,9 +99,8 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
     try {
       const pocket = await joinPocket(code, user.uid, role);
       if (!pocket) throw new Error(t('joinError'));
-      await addPocketToUser(user.uid, pocket.id);
-      const updatedPocketIds = [...(userProfile.pocketIds || []), pocket.id];
-      setUserProfile({ ...userProfile, currentPocketId: pocket.id, pocketIds: updatedPocketIds });
+      const updatedProfile = await getUserProfile(user.uid);
+      if (updatedProfile) setUserProfile(updatedProfile);
       setCurrentPocket(pocket);
       if (onSuccess) onSuccess();
       else router.push(`/${locale}/dashboard`);
@@ -117,6 +115,7 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
     if (!user || !userProfile) return;
     setLoading(true);
     try {
+      await updateUserProfile(user.uid, { currentPocketId: pocket.id });
       const updatedProfile = await getUserProfile(user.uid);
       if (updatedProfile) {
         setUserProfile({ ...updatedProfile, currentPocketId: pocket.id });
@@ -136,21 +135,16 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
     setDeletingPocketId(confirmDeletePocket.id);
     try {
       await deletePocket(confirmDeletePocket.id, user.uid);
-      await removePocketFromUser(user.uid, confirmDeletePocket.id);
-      const updatedPockets = userPockets.filter(p => p.id !== confirmDeletePocket.id);
-      setUserPockets(updatedPockets);
-      if (userProfile) {
-        const updatedPocketIds = userProfile.pocketIds?.filter(id => id !== confirmDeletePocket.id) || [];
-        const newCurrentPocketId = updatedPocketIds.length > 0 ? updatedPocketIds[0] : undefined;
-        setUserProfile({ ...userProfile, pocketIds: updatedPocketIds, currentPocketId: newCurrentPocketId });
-      }
+      const updatedProfile = await getUserProfile(user.uid);
+      if (updatedProfile) setUserProfile(updatedProfile);
+      setUserPockets(userPockets.filter(p => p.id !== confirmDeletePocket.id));
       setConfirmDeletePocket(null);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t('deleteError'));
     } finally {
       setDeletingPocketId(null);
     }
-  }, [confirmDeletePocket, user, userPockets, userProfile, setUserProfile, t]);
+  }, [confirmDeletePocket, user, userPockets, setUserProfile, t]);
 
   const handleSignOut = useCallback(async () => {
     try {
@@ -184,7 +178,6 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
-      <div className="dot-grid" />
 
       {/* Nav */}
       <nav className="nav">
@@ -216,13 +209,7 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
         </div>
       ) : userPockets.length === 0 ? (
         // First-time setup
-        <div className="setup-wrap">
-          <div className="step-bar">
-            <div className="step-dot done" /><div className="step-line done" />
-            <div className="step-dot done" /><div className="step-line" />
-            <div className="step-dot" />
-          </div>
-          <span className="setup-kicker">{t('stepPocket')}</span>
+        <main className="setup-wrap">
           <h1 className="setup-h">{t('title')}</h1>
           <p className="setup-sub">{t('firstPocketSubtitle')}</p>
 
@@ -239,39 +226,44 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
             ? <CreatePocketForm onSubmit={handleCreatePocket} isSubmitting={loading} error={error} />
             : <JoinPocketForm onSubmit={handleJoinPocket} isSubmitting={loading} error={error} />
           }
-        </div>
+        </main>
       ) : (
         // Manage existing pockets
-        <div className="pockets-inner">
+        <main className="pockets-inner">
           <div className="page-top-row">
             <div>
-              <span className="pt-eye">{t('myPockets')}</span>
-              <div className="pt-title">{t('managePockets')}</div>
+              <h1 className="pt-title">{t('managePockets')}</h1>
               <div className="pt-sub">{t('manageCount', { count: userPockets.length })}</div>
             </div>
-            <button type="button" onClick={() => setMode('create')} className="btn btn-primary">
-              <Plus size={15} /> {t('newPocket')}
-            </button>
+            <div className="page-actions">
+              <button type="button" onClick={() => { setError(''); setMode('join'); }} className="btn btn-ghost">
+                <UserPlus size={18} /> {t('joinExisting')}
+              </button>
+              <button type="button" onClick={() => { setError(''); setMode('create'); }} className="btn btn-primary">
+                <Plus size={18} /> {t('newPocket')}
+              </button>
+            </div>
           </div>
 
-          {error && <div className="alert alert-error" style={{ marginBottom: '1.5rem' }}>{error}</div>}
+          {error && mode === 'manage' && <div className="alert alert-error" role="alert">{error}</div>}
 
+          <div className={mode === 'manage' ? 'pocket-workspace' : 'pocket-workspace with-form'}>
           {mode === 'create' && (
-            <div className="card card-padded" style={{ marginBottom: '1.5rem', maxWidth: 560 }}>
+            <div className="card card-padded pocket-form">
               <CreatePocketForm
                 onSubmit={handleCreatePocket}
                 isSubmitting={loading}
                 error={error}
-                onCancel={() => setMode('manage')}
+                onCancel={() => { setError(''); setMode('manage'); }}
               />
             </div>
           )}
 
           {mode === 'join' && (
-            <div className="card card-padded" style={{ marginBottom: '1.5rem', maxWidth: 560 }}>
+            <div className="card card-padded pocket-form">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
                 <h3 className="t-head" style={{ fontSize: '1.1rem' }}>{t('joinExisting')}</h3>
-                <button type="button" onClick={() => setMode('manage')} className="modal-close" aria-label={tCommon('close')}>
+                <button type="button" onClick={() => { setError(''); setMode('manage'); }} className="modal-close" aria-label={tCommon('close')}>
                   <ChevronRight size={16} />
                 </button>
               </div>
@@ -283,12 +275,13 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
             pockets={userPockets}
             onSelect={handleSelectPocket}
             onDelete={setConfirmDeletePocket}
-            onCreate={() => setMode('create')}
+            userId={user?.uid}
             locale={locale}
             preferredCurrency={userProfile?.preferredCurrency}
             isLoading={loading}
           />
-        </div>
+          </div>
+        </main>
       )}
 
       <DeletePocketModal

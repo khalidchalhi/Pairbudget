@@ -1,9 +1,8 @@
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth } from 'firebase/auth';
 import { clearIndexedDbPersistence, connectFirestoreEmulator, disableNetwork, enableNetwork, getFirestore, terminate, waitForPendingWrites } from 'firebase/firestore';
-import { connectStorageEmulator, getStorage } from 'firebase/storage';
-import { connectFunctionsEmulator, getFunctions } from 'firebase/functions';
-import { getPerformance } from 'firebase/performance';
+import { getStorage } from 'firebase/storage';
+import { getFunctions } from 'firebase/functions';
 import { logger } from './logger';
 
 const requiredEnv = {
@@ -42,22 +41,6 @@ export const auth = getAuth(app);
 export const db = getFirestore(app);
 export const storage = getStorage(app);
 export const functions = getFunctions(app);
-export const performance =
-  typeof window !== 'undefined'
-    ? (() => {
-        try {
-          const perf = getPerformance(app);
-          // Disable automatic instrumentation — Firebase tries to record LCP element
-          // selectors as trace attributes, but Tailwind's colon-prefixed classes
-          // (hover:, lg:, etc.) are invalid Firebase attribute values.
-          perf.instrumentationEnabled = false;
-          return perf;
-        } catch (error) {
-          logger.warn('Firebase Performance could not be initialized', { error });
-          return null;
-        }
-      })()
-    : null;
 
 // Track recovery attempts and subscription health
 let recoveryAttempts = 0;
@@ -67,15 +50,13 @@ const MAX_RECOVERY_ATTEMPTS = 5;
 const RECOVERY_COOLDOWN = 30000; // 30 seconds
 
 // Connect to emulators in development
-if (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR) {
-  try {
-    // Only connect to emulators if they haven't been connected already
-    connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true });
-    connectFirestoreEmulator(db, 'localhost', 8080);
-    connectStorageEmulator(storage, 'localhost', 9199);
-    connectFunctionsEmulator(functions, 'localhost', 5001);
-  } catch {
-    logger.debug('Emulators already connected or not available');
+if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true') {
+  if (!firebaseConfig.projectId.startsWith('demo-')) {
+    throw new Error('Use a demo Firebase project ID with the local emulators');
+  }
+  if (!auth.emulatorConfig) {
+    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    connectFirestoreEmulator(db, '127.0.0.1', 52514);
   }
 }
 

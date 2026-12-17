@@ -29,6 +29,10 @@
     "getStarted": "Commencer"
   },
   "auth": {
+    "profileUnavailable": "Votre profil n’a pas pu être chargé",
+    "retryProfile": "Réessayer",
+    "leaveSession": "Se déconnecter",
+    "backHome": "Retour à l’accueil",
     "signIn": "Se connecter",
     "signUp": "S'inscrire",
     "email": "E-mail",
@@ -66,6 +70,7 @@
       "cacheCleared": "Cache vidé. Veuillez réessayer de vous connecter."
     },
     "errors": {
+      "network": "Vérifiez votre connexion et réessayez.",
       "unexpected": "Une erreur inattendue s'est produite. Veuillez réessayer.",
       "emailInUse": "Cette adresse e-mail est déjà enregistrée. Connectez-vous ou utilisez une autre adresse.",
       "weakPassword": "Le mot de passe est trop faible. Veuillez choisir un mot de passe plus fort.",
@@ -90,9 +95,16 @@
     "ar": "العربية"
   },
   "landing": {
+    "headline": "Gérez le budget du foyer à deux",
+    "preview": {
+      "caption": "Exemple de poche",
+      "funding": "Versement mensuel",
+      "groceries": "Courses",
+      "bills": "Factures"
+    },
     "heroTitle": "Suivi des dépenses",
     "heroSubtitle": "Conçu pour deux",
-    "heroDescription": "Parfait pour les couples, les familles et les partenaires. Suivez les dépenses partagées, gérez les budgets ensemble et gardez vos objectifs financiers synchronisés.",
+    "heroDescription": "Une poche commune pour les factures, les courses et les dépenses du quotidien que vous partagez.",
     "startJourney": "Commencer votre parcours",
     "quickStats": {
       "peoplePerPocket": "Personnes par poche",
@@ -129,6 +141,10 @@
     }
   },
   "dashboard": {
+    "pocketDetails": "Détails de la poche",
+    "overview": "Vue d’ensemble",
+    "inviteError": "Impossible de préparer cette invitation. Réessayez.",
+    "switchError": "Impossible de changer de poche. Réessayez.",
     "brand": "PairBudget",
     "welcome": "Bienvenue",
     "sharedPocket": "Poche partagée",
@@ -212,6 +228,7 @@
       "pocketSelectionMoved": "La sélection de poche a été déplacée vers une page dédiée"
     },
     "invite": {
+      "copyFailed": "Sélectionnez le lien pour le copier manuellement.",
       "body": "Partagez ce lien avec votre partenaire pour qu'il puisse rejoindre la poche.",
       "linkLabel": "Lien d'invitation",
       "copyLink": "Copier le lien d'invitation",
@@ -223,6 +240,7 @@
     }
   },
   "transactions": {
+    "visibleTotals": "Totaux des résultats affichés",
     "title": "Toutes les transactions",
     "description": "Historique complet de toutes les transactions dans",
     "searchPlaceholder": "Rechercher des transactions...",
@@ -410,6 +428,9 @@
     }
   },
   "profile": {
+    "deletePassword": "Mot de passe actuel",
+    "deletePasswordError": "Mot de passe incorrect. Réessayez.",
+    "signOutError": "Impossible de se déconnecter. Réessayez.",
     "title": "Profil",
     "displayName": "Nom affiché",
     "namePlaceholder": "Votre nom complet",

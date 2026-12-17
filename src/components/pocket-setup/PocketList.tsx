@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Plus, PocketCardIcon, Trash2 } from '@/components/icons';
+import { ArrowRight, PairBudgetMark, Trash2 } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { Pocket } from '@/types';
@@ -10,14 +10,14 @@ interface PocketListProps {
   pockets: Pocket[];
   onSelect: (pocket: Pocket) => void;
   onDelete: (pocket: Pocket) => void;
-  onCreate?: () => void;
+  userId?: string;
   locale: string;
   preferredCurrency?: string;
   isLoading: boolean;
 }
 
 const PocketList: React.FC<PocketListProps> = ({
-  pockets, onSelect, onDelete, onCreate, locale, preferredCurrency, isLoading,
+  pockets, onSelect, onDelete, userId, locale, preferredCurrency, isLoading,
 }) => {
   const t = useTranslations('pocketSetup');
 
@@ -28,21 +28,18 @@ const PocketList: React.FC<PocketListProps> = ({
         return (
           <div key={pocket.id} className="pc">
             <div className="pc-top">
-              <div className={`pc-ico ${negative ? 'red' : 'green'}`}><PocketCardIcon /></div>
+              <div className="pc-ico"><PairBudgetMark /></div>
               <div style={{ display: 'flex', gap: '.4rem', alignItems: 'center' }}>
-                <span className={`tag ${negative ? 'tag-red' : 'tag-green'}`}>{negative ? t('status.overdrawn') : t('status.active')}</span>
-                <button
-                  type="button"
-                  onClick={() => onDelete(pocket)}
-                  className="btn btn-icon btn-ghost"
-                  aria-label={t('deletePocketNamed', { name: pocket.name })}
-                  style={{ border: 'none', background: 'transparent' }}
-                >
-                  <Trash2 size={14} />
-                </button>
+                {negative && <span className="tag tag-red">{t('status.overdrawn')}</span>}
+                {userId && pocket.roles[userId] === 'provider' && (
+                  <button type="button" onClick={() => onDelete(pocket)} className="btn btn-icon btn-text"
+                    aria-label={t('deletePocketNamed', { name: pocket.name })}>
+                    <Trash2 size={18} />
+                  </button>
+                )}
               </div>
             </div>
-            <div className="pc-name">{pocket.name}</div>
+            <h2 className="pc-name" dir="auto">{pocket.name}</h2>
             <div className="pc-bal-l">{t('balance')}</div>
             <div className={`pc-bal ${negative ? 'red' : 'green'}`}>
               {formatCurrency(pocket.balance, { locale, currency: preferredCurrency })}
@@ -56,20 +53,13 @@ const PocketList: React.FC<PocketListProps> = ({
               type="button"
               onClick={() => onSelect(pocket)}
               disabled={isLoading}
-              className="btn btn-primary"
-              style={{ width: '100%' }}
+              className="btn btn-ghost pc-open"
             >
-              {t('openDashboard')}
+              {t('openDashboard')} <ArrowRight size={16} className="directional" />
             </button>
           </div>
         );
       })}
-      {onCreate && (
-        <button type="button" className="pc-add" onClick={onCreate}>
-          <div className="pc-add-ico"><Plus /></div>
-          <span className="pc-add-lbl">{t('newPocket')}</span>
-        </button>
-      )}
     </div>
   );
 };

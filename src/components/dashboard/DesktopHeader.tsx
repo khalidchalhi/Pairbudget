@@ -3,7 +3,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { ChevronDown, LogOut, PairBudgetMark, PocketCardIcon, Share2, User as UserIcon } from '@/components/icons';
+import { ChevronDown, LogOut, PairBudgetMark, PocketCardIcon, User as UserIcon } from '@/components/icons';
 import LanguageSelector from '@/components/LanguageSelector';
 import { Pocket, User as UserProfile } from '@/types';
 
@@ -12,14 +12,13 @@ interface DesktopHeaderProps {
   userRole: string | undefined;
   userProfile: UserProfile;
   userName: string;
-  onInvite: () => void;
   onProfile: () => void;
   onSignOut: () => void;
   onPocketSwitcher?: () => void;
 }
 
 const DesktopHeader: React.FC<DesktopHeaderProps> = ({
-  currentPocket, userRole, userProfile, userName, onInvite, onProfile, onSignOut, onPocketSwitcher,
+  currentPocket, userRole, userProfile, userName, onProfile, onSignOut, onPocketSwitcher,
 }) => {
   const router = useRouter();
   const locale = useLocale();
@@ -37,14 +36,13 @@ const DesktopHeader: React.FC<DesktopHeaderProps> = ({
         type="button"
         className="pocket-sel"
         onClick={onPocketSwitcher ?? (() => router.push(`/${locale}/pocket-setup`))}
-        style={{ marginLeft: '.5rem' }}
       >
         <PocketCardIcon size={14} color="var(--primary)" />
-        <div style={{ textAlign: 'left' }}>
-          <div style={{ fontFamily: 'var(--f-body)', fontSize: '.875rem', fontWeight: 700, color: 'var(--text)' }}>
+        <div className="pocket-switch-text">
+          <div className="pocket-switch-name" dir="auto">
             {currentPocket.name}
           </div>
-          <div style={{ fontSize: '.68rem', color: 'var(--text-muted)' }}>
+          <div className="pocket-switch-meta">
             {userRole === 'provider' ? tDashboard('role.provider') : tDashboard('role.spender')} · {tDashboard('memberCount', { count: Object.keys(currentPocket.roles).length })}
           </div>
         </div>
@@ -56,9 +54,6 @@ const DesktopHeader: React.FC<DesktopHeaderProps> = ({
       <div className="nav-right">
         <span className="nav-user"><strong>{userProfile.name || userName}</strong></span>
         <LanguageSelector />
-        <button type="button" onClick={onInvite} className="btn btn-icon btn-ghost" title={tDashboard('quickActions.invitePartner')} aria-label={tDashboard('quickActions.invitePartner')}>
-          <Share2 size={15} />
-        </button>
         <button type="button" onClick={onProfile} className="btn btn-icon btn-ghost" title={tDashboard('quickActions.profile')} aria-label={tDashboard('quickActions.profile')}>
           <UserIcon size={15} />
         </button>
