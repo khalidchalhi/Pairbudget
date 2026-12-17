@@ -865,7 +865,7 @@ textarea.input-base, select.input-base { line-height: 1.5; }
 .pocket-list-balance { display: grid; gap: var(--space-1); min-width: 0; }
 .pocket-list-balance bdi { font-weight: 700; overflow-wrap: anywhere; }
 .pocket-list-meta .pocket-current { color: var(--primary-dark); font-weight: 700; }
-.pocket-list-balance .pocket-overdrawn { color: var(--red); }
+.pocket-list-balance bdi, .pocket-list-balance .pocket-overdrawn, .sheet-row-sub bdi { color: var(--money-color, var(--primary)); }
 .pocket-list-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--space-1); }
 .with-form .pocket-list-actions { grid-column: 2 / -1; }
 .activity-summary { display: flex; align-items: center; gap: var(--space-4) var(--space-8); padding: var(--space-4) var(--space-5); background: var(--primary-soft); border-radius: var(--r-xl); color: var(--primary-dark); }

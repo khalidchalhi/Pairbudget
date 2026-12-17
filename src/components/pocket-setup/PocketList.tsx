@@ -3,7 +3,7 @@
 import React from 'react';
 import { ArrowRight, PairBudgetMark, Trash2 } from '@/components/icons';
 import { useTranslations } from 'next-intl';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, moneyTone } from '@/lib/utils';
 import { Pocket } from '@/types';
 
 interface PocketListProps {
@@ -25,7 +25,7 @@ const PocketList: React.FC<PocketListProps> = ({
   return (
     <ul className="pocket-list">
       {pockets.map((pocket) => {
-        const negative = pocket.balance < 0;
+        const tone = moneyTone(pocket.balance);
         const current = pocket.id === currentPocketId;
         return (
           <li key={pocket.id} className="pocket-list-row">
@@ -38,10 +38,10 @@ const PocketList: React.FC<PocketListProps> = ({
                 {current && <span className="pocket-current">{t('status.current')}</span>}
               </div>
             </div>
-            <div className="pocket-list-balance">
+            <div className="pocket-list-balance" data-money={tone}>
               <span>{t('balance')}</span>
-              <bdi className={negative ? 'text-danger' : undefined}>{formatCurrency(pocket.balance, { locale, currency: preferredCurrency })}</bdi>
-              {negative && <span className="pocket-overdrawn">{t('status.overdrawn')}</span>}
+              <bdi>{formatCurrency(pocket.balance, { locale, currency: preferredCurrency })}</bdi>
+              {tone === 'negative' && <span className="pocket-overdrawn">{t('status.overdrawn')}</span>}
             </div>
             <div className="pocket-list-actions">
               {onDelete && userId && pocket.roles[userId] === 'provider' && (

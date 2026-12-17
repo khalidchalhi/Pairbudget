@@ -4,7 +4,7 @@ import React from 'react';
 import { Check, PocketCardIcon } from '@/components/icons';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
-import { formatCurrency } from '@/lib/utils';
+import { formatCurrency, moneyTone } from '@/lib/utils';
 import { Pocket } from '@/types';
 import MobileModal from '@/components/ui/MobileModal';
 import { logger } from '@/lib/logger';
@@ -68,7 +68,10 @@ const MobilePocketSheet: React.FC<MobilePocketSheetProps> = ({
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="sheet-row-name">{pocket.name}</div>
                     <div className="sheet-row-sub">
-                      {tDashboard('memberCount', { count: pocket.participants.length })} · {formatCurrency(pocket.balance, { locale, currency: userProfile?.preferredCurrency })}
+                      {tDashboard('memberCount', { count: pocket.participants.length })} ·{' '}
+                      <bdi data-money={moneyTone(pocket.balance)}>
+                        {formatCurrency(pocket.balance, { locale, currency: userProfile?.preferredCurrency })}
+                      </bdi>
                     </div>
                   </div>
                   {isLoading ? (

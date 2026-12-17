@@ -77,6 +77,10 @@ test.describe('shared pocket lifecycle', () => {
       await expect(page.locator('.balance-primary')).toContainText('255');
       await expect(page.locator('.balance-primary')).toHaveAttribute('data-money', 'negative');
       await expect(phone.locator('.activity-summary [data-money]').last()).toHaveAttribute('data-money', 'negative');
+      await page.locator('.dashboard-pocket-switch').click();
+      const activeBalance = page.locator('.sheet-row[aria-current="true"] bdi');
+      await expect(activeBalance).toContainText('255');
+      await expect(activeBalance).toHaveAttribute('data-money', 'negative');
 
       await phone.getByRole('textbox', { name: 'Search' }).clear();
       await phone.getByRole('button', { name: 'Expenses Only' }).click();
@@ -89,6 +93,11 @@ test.describe('shared pocket lifecycle', () => {
       await expect(phone.getByRole('region', { name: 'All Transactions' }).getByText('Weekly groceries', { exact: true })).toBeHidden();
       await expect(page.locator('.balance-primary')).toContainText('3,600.50');
       await expect(page.locator('.balance-primary')).toHaveAttribute('data-money', 'positive');
+      await expect(activeBalance).toContainText('3,600.50');
+      await expect(activeBalance).toHaveAttribute('data-money', 'positive');
+      await page.keyboard.press('Escape');
+      await page.goto('/en/pocket-setup');
+      await expect(page.locator('.pocket-list-balance')).toHaveAttribute('data-money', 'positive');
     } finally {
       await partner.close();
     }

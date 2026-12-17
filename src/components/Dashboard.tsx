@@ -63,7 +63,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
     };
     load();
     return () => { isMounted = false; };
-  }, [pocketIds]);
+  }, [pocketIds, currentPocket?.id]);
 
   const handlePocketSwitch = useCallback(async (pocket: Pocket) => {
     if (!user || !userProfile) return;
@@ -409,8 +409,10 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
       <MobilePocketSheet
         isOpen={showPocketSheet}
         onClose={() => setShowPocketSheet(false)}
-        pockets={userPockets}
-        currentPocketId={userProfile?.currentPocketId}
+        pockets={userPockets.map(pocket =>
+          pocket.id === currentPocket.id ? { ...currentPocket, balance: currentBalance } : pocket
+        )}
+        currentPocketId={currentPocket.id}
         onSelect={handlePocketSwitch}
       />
 
