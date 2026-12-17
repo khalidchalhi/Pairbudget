@@ -9,58 +9,56 @@ import { Pocket } from '@/types';
 interface PocketListProps {
   pockets: Pocket[];
   onSelect: (pocket: Pocket) => void;
-  onDelete: (pocket: Pocket) => void;
+  onDelete?: (pocket: Pocket) => void;
   userId?: string;
+  currentPocketId?: string;
   locale: string;
   preferredCurrency?: string;
   isLoading: boolean;
 }
 
 const PocketList: React.FC<PocketListProps> = ({
-  pockets, onSelect, onDelete, userId, locale, preferredCurrency, isLoading,
+  pockets, onSelect, onDelete, userId, currentPocketId, locale, preferredCurrency, isLoading,
 }) => {
   const t = useTranslations('pocketSetup');
 
   return (
-    <div className="pockets-grid">
+    <ul className="pocket-list">
       {pockets.map((pocket) => {
         const negative = pocket.balance < 0;
+        const current = pocket.id === currentPocketId;
         return (
-          <div key={pocket.id} className="pc">
-            <div className="pc-top">
-              <div className="pc-ico"><PairBudgetMark /></div>
-              <div style={{ display: 'flex', gap: '.4rem', alignItems: 'center' }}>
-                {negative && <span className="tag tag-red">{t('status.overdrawn')}</span>}
-                {userId && pocket.roles[userId] === 'provider' && (
-                  <button type="button" onClick={() => onDelete(pocket)} className="btn btn-icon btn-text"
-                    aria-label={t('deletePocketNamed', { name: pocket.name })}>
-                    <Trash2 size={18} />
-                  </button>
-                )}
+          <li key={pocket.id} className="pocket-list-row">
+            <span className="pocket-list-icon" aria-hidden="true"><PairBudgetMark size={22} /></span>
+            <div className="pocket-list-info">
+              <h2 dir="auto" id={`pocket-${pocket.id}`}>{pocket.name}</h2>
+              <div className="pocket-list-meta">
+                <span>{t('memberCount', { count: pocket.participants.length })}</span>
+                <span>{formatDate(pocket.createdAt, locale)}</span>
+                {current && <span className="pocket-current">{t('status.current')}</span>}
               </div>
             </div>
-            <h2 className="pc-name" dir="auto">{pocket.name}</h2>
-            <div className="pc-bal-l">{t('balance')}</div>
-            <div className={`pc-bal ${negative ? 'red' : 'green'}`}>
-              {formatCurrency(pocket.balance, { locale, currency: preferredCurrency })}
+            <div className="pocket-list-balance">
+              <span>{t('balance')}</span>
+              <bdi className={negative ? 'text-danger' : undefined}>{formatCurrency(pocket.balance, { locale, currency: preferredCurrency })}</bdi>
+              {negative && <span className="pocket-overdrawn">{t('status.overdrawn')}</span>}
             </div>
-            <div className="pc-meta">
-              <div className="pc-meta-item">{t('memberCount', { count: pocket.participants.length })}</div>
-              <div className="pc-meta-item">{formatDate(pocket.createdAt, locale)}</div>
+            <div className="pocket-list-actions">
+              {onDelete && userId && pocket.roles[userId] === 'provider' && (
+                <button type="button" onClick={() => onDelete(pocket)} className="btn btn-icon btn-text text-danger"
+                  aria-label={t('deletePocketNamed', { name: pocket.name })}>
+                  <Trash2 size={18} aria-hidden="true" />
+                </button>
+              )}
+              <button type="button" onClick={() => onSelect(pocket)} disabled={isLoading}
+                aria-describedby={`pocket-${pocket.id}`} className="btn btn-ghost">
+                {t('openDashboard')} <ArrowRight size={16} className="directional" aria-hidden="true" />
+              </button>
             </div>
-            <hr className="pc-divider" />
-            <button
-              type="button"
-              onClick={() => onSelect(pocket)}
-              disabled={isLoading}
-              className="btn btn-ghost pc-open"
-            >
-              {t('openDashboard')} <ArrowRight size={16} className="directional" />
-            </button>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ul>
   );
 };
 

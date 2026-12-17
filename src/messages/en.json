@@ -95,8 +95,9 @@
     "ar": "العربية"
   },
   "landing": {
-    "headline": "Keep a household budget together",
+    "headline": "One budget for the two of you",
     "preview": {
+      "activity": "Recent activity",
       "caption": "Example pocket",
       "funding": "Monthly funding",
       "groceries": "Groceries",
@@ -112,19 +113,19 @@
       "realTimeSync": "Real-time Sync"
     },
     "features": {
-      "title": "Built for Partnership",
+      "title": "How PairBudget works",
       "description": "Every feature designed to make shared financial management effortless and transparent.",
       "twoPersonFocus": {
-        "title": "Two-Person Focus",
-        "description": "Designed specifically for couples, partners, and close collaborators. No complex group management, just simple two-person expense tracking."
+        "title": "Share a pocket",
+        "description": "Create a household pocket and invite the person who shares your expenses."
       },
       "realTimeSync": {
-        "title": "Real-time Sync",
-        "description": "Every transaction syncs instantly. Both partners always see the latest balance and expenses without any delays or conflicts."
+        "title": "See the same balance",
+        "description": "When either person records a transaction, the shared balance updates for both."
       },
       "securePrivate": {
-        "title": "Secure & Private",
-        "description": "Your financial data is encrypted and secure. Only you and your partner have access to your shared budget information."
+        "title": "Keep your budget private",
+        "description": "Only pocket members can open its balance and transaction history."
       }
     },
     "cta": {
@@ -240,6 +241,8 @@
     }
   },
   "transactions": {
+    "filters": "Filters",
+    "rowActions": "Actions for {description}",
     "visibleTotals": "Totals for the results shown",
     "title": "All Transactions",
     "description": "Complete history of all transactions in",
@@ -332,6 +335,8 @@
     "expenses": "Expenses"
   },
   "pocketSetup": {
+    "choosePocket": "Choose a pocket",
+    "chooseCount": "{count, plural, one {You have # pocket} other {You have # pockets}}. Choose one to open its budget.",
     "title": "Setup Your Pocket",
     "subtitle": "Create a new budget or join an existing one",
     "firstPocketSubtitle": "Create a new shared budget or join your partner's pocket.",
@@ -374,6 +379,7 @@
     "memberCount": "{count, plural, one {# member} other {# members}}",
     "openDashboard": "Open Dashboard",
     "status": {
+      "current": "Current pocket",
       "active": "Active",
       "overdrawn": "Overdrawn"
     },

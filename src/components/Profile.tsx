@@ -5,9 +5,10 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { AlertTriangle, ArrowLeft, Download, LogOut, Trash2 } from '@/components/icons';
+import { AlertTriangle, Download, Globe, Trash2, User as UserIcon } from '@/components/icons';
+import WorkspaceNavigation from '@/components/WorkspaceNavigation';
 import { useAuthStore } from '@/store/authStore';
-import { deleteUserAccountAndData, signOut, updateUserProfile } from '@/services/authService';
+import { deleteUserAccountAndData, updateUserProfile } from '@/services/authService';
 import { usePocketStore } from '@/store/pocketStore';
 import { exportUserData } from '@/services/exportService';
 import { setUserLocale } from '@/i18n/locale';
@@ -122,26 +123,10 @@ const Profile: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen" style={{ background: 'var(--bg)' }}>
-      {/* Header */}
-      <nav className="nav">
-        <button
-          type="button"
-          onClick={() => router.push(`/${locale}/dashboard`)}
-          className="btn btn-icon btn-ghost"
-          aria-label={t('back')}
-        >
-          <ArrowLeft size={18} className="directional" />
-        </button>
-        <span className="nav-name">PairBudget</span>
-        <div className="nav-spacer" />
-        <button type="button" className="btn btn-ghost" onClick={async () => {
-          try { await signOut(); router.replace('/' + locale); }
-          catch { toast.error(t('signOutError')); }
-        }}><LogOut size={18} /> {tC('signOut')}</button>
-      </nav>
+    <div className="workspace">
+      <WorkspaceNavigation page="profile" />
 
-      <main className="ledger-main profile-main">
+      <main className="workspace-page profile-main">
         <header className="profile-heading">
           <div className="profile-avatar" aria-hidden="true">{initials}</div>
           <div>
@@ -154,10 +139,8 @@ const Profile: React.FC = () => {
         </header>
 
         {/* Edit name */}
-        <div className="card card-padded">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '.5rem', marginBottom: '1rem' }}>
-            <h2 className="t-head" style={{ fontSize: '1rem' }}>{t('displayName')}</h2>
-          </div>
+        <div className="card card-padded profile-section">
+          <h2 className="profile-section-title"><UserIcon size={18} aria-hidden="true" /> {t('displayName')}</h2>
 
           <form onSubmit={handleSubmit(onSaveName)}>
             <div className="field">
@@ -184,8 +167,8 @@ const Profile: React.FC = () => {
         </div>
 
         {/* Language */}
-        <div className="card card-padded">
-          <h2 className="t-head" style={{ fontSize: '1rem', marginBottom: '1rem' }}>{t('language')}</h2>
+        <div className="card card-padded profile-section">
+          <h2 className="profile-section-title"><Globe size={18} aria-hidden="true" /> {t('language')}</h2>
 
           <div className="profile-languages">
             {LANGUAGES.map(lang => (
@@ -208,29 +191,25 @@ const Profile: React.FC = () => {
         </div>
 
         {/* Danger Zone */}
-        <div className="card" style={{ borderColor: 'var(--red-border)', overflow: 'hidden' }}>
+        <div className="card profile-danger">
           <button
             type="button"
             aria-expanded={showDeleteSection}
             onClick={() => { setShowDeleteSection(v => !v); setDeleteConfirm(''); setDeletePassword(''); setDeleteError(null); }}
-            style={{
-              width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '1rem 1.4rem', background: 'transparent', border: 'none', cursor: 'pointer',
-              fontFamily: 'inherit', textAlign: 'left',
-            }}
+            className="profile-danger-toggle"
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '.65rem' }}>
-              <AlertTriangle size={18} style={{ color: 'var(--red)' }} />
+            <div className="profile-danger-description">
+              <AlertTriangle size={18} aria-hidden="true" />
               <div>
                 <p style={{ fontFamily: 'var(--f-body)', fontWeight: 700, color: 'var(--red)' }}>{t('deleteAccount')}</p>
                 <p style={{ fontSize: '.75rem', color: 'var(--text-muted)' }}>{t('deleteAccountDesc')}</p>
               </div>
             </div>
-            <span style={{ color: 'var(--red)', fontSize: '1.2rem' }}>{showDeleteSection ? '−' : '+'}</span>
+            <span aria-hidden="true">{showDeleteSection ? '−' : '+'}</span>
           </button>
 
           {showDeleteSection && (
-            <div style={{ padding: '0 1.4rem 1.4rem', borderTop: '1px solid var(--red-border)', paddingTop: '1rem' }}>
+            <div className="profile-danger-fields">
               <p style={{ fontSize: '.85rem', color: 'var(--text-muted)', marginBottom: '.85rem' }}>
                 {t('deleteWarning')} <strong>{t('cannotUndo')}</strong>
               </p>

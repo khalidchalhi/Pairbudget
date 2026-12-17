@@ -10,7 +10,7 @@ import FirebaseStatus from '@/components/FirebaseStatus';
 import LanguageSelector from '@/components/LanguageSelector';
 import { isFirebaseConfigured } from '@/lib/firebase-init';
 import { setUserLocale } from '@/i18n/locale';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, PairBudgetMark } from '@/components/icons';
+import { ArrowDownRight, ArrowRight, ArrowUpRight, LockIcon, PairBudgetMark, Receipt, RefreshCw, Users } from '@/components/icons';
 
 const AuthForm = nextDynamic(() => import('@/components/AuthForm'));
 
@@ -84,57 +84,81 @@ export default function HomePage() {
     { label: t('preview.bills'), amount: -1200 },
   ];
   const currency = (value: number) => format.number(value, { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 });
+  const features = [
+    { key: 'twoPersonFocus', icon: Users },
+    { key: 'realTimeSync', icon: RefreshCw },
+    { key: 'securePrivate', icon: LockIcon },
+  ] as const;
 
   return (
     <div className="landing-page">
-      <header className="nav landing-nav">
-        <div className="nav-logo">
-          <div className="nav-mark"><PairBudgetMark /></div>
-          <span className="nav-name">{tNav('pairbudget')}</span>
-        </div>
-        <div className="nav-spacer" />
-        <div className="nav-right">
-          <LanguageSelector />
-          <button type="button" className="btn btn-text" onClick={() => openAuth('login')}>{tNav('signIn')}</button>
+      <header className="landing-nav">
+        <div className="landing-nav-inner">
+          <div className="nav-logo">
+            <div className="nav-mark" aria-hidden="true"><PairBudgetMark /></div>
+            <span className="nav-name">{tNav('pairbudget')}</span>
+          </div>
+          <div className="nav-right">
+            <LanguageSelector />
+            <button type="button" className="btn btn-ghost" onClick={() => openAuth('login')}>{tNav('signIn')}</button>
+          </div>
         </div>
       </header>
       <main>
         <section className="landing-hero">
           <div className="landing-intro">
             <h1>{t('headline')}</h1>
-            <p>{t('heroDescription')}</p>
-            <button type="button" className="btn btn-primary btn-lg" onClick={() => openAuth('signup')}>
-              {tNav('getStarted')} <ArrowRight className="directional" size={18} />
-            </button>
+            <div className="landing-intro-cta">
+              <p>{t('heroDescription')}</p>
+              <button type="button" className="btn btn-primary btn-lg" onClick={() => openAuth('signup')}>
+                {tNav('getStarted')} <ArrowRight className="directional" size={18} aria-hidden="true" />
+              </button>
+            </div>
           </div>
 
-          <figure className="preview-ledger">
-            <figcaption>{t('preview.caption')}</figcaption>
-            <div className="preview-balance">
-              <PairBudgetMark className="preview-mark" size={128} />
-              <h2>{t('pocket.familyBudget')}</h2>
-              <p>{t('pocket.balance')}</p>
-              <bdi>{currency(example.reduce((sum, entry) => sum + entry.amount, 0))}</bdi>
-            </div>
-            <ul className="preview-entries">
-              {example.map(({ label, amount }) => (
-                <li key={label}>
-                  {amount > 0 ? <ArrowUpRight size={18} /> : <ArrowDownRight size={18} />}
-                  <span>{label}</span>
-                  <bdi>{amount > 0 ? '+' : '−'}{currency(Math.abs(amount))}</bdi>
-                </li>
-              ))}
-            </ul>
-          </figure>
+          <div className="landing-demo">
+            <PairBudgetMark className="landing-demo-fold" aria-hidden="true" />
+            <figure className="preview-ledger">
+              <figcaption>
+                <span className="preview-caption-icon"><PairBudgetMark size={17} aria-hidden="true" /></span>
+                <span>{t('pocket.familyBudget')} <small>{t('preview.caption')}</small></span>
+                <Users size={20} className="preview-members" aria-hidden="true" />
+              </figcaption>
+              <div className="preview-sheet">
+                <div className="preview-balance">
+                  <p>{t('pocket.balance')}</p>
+                  <bdi>{currency(example.reduce((sum, entry) => sum + entry.amount, 0))}</bdi>
+                  <div className="balance-meter" aria-hidden="true"><span style={{ inlineSize: '40%' }} /></div>
+                </div>
+                <div className="preview-activity">
+                  <h2><Receipt size={16} aria-hidden="true" /> {t('preview.activity')}</h2>
+                  <ul className="preview-entries">
+                    {example.map(({ label, amount }) => (
+                      <li key={label}>
+                        <span className={amount > 0 ? 'preview-direction preview-in' : 'preview-direction'} aria-hidden="true">
+                          {amount > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+                        </span>
+                        <span>{label}</span>
+                        <bdi>{amount > 0 ? '+' : '−'}{currency(Math.abs(amount))}</bdi>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </figure>
+          </div>
         </section>
 
         <section className="landing-features">
           <h2>{t('features.title')}</h2>
           <div className="landing-feature-grid">
-            {(['twoPersonFocus', 'realTimeSync', 'securePrivate'] as const).map((feature) => (
-              <div key={feature}>
-                <h3>{t('features.' + feature + '.title')}</h3>
-                <p>{t('features.' + feature + '.description')}</p>
+            {features.map(({key, icon: Icon}) => (
+              <div key={key}>
+                <Icon size={22} aria-hidden="true" />
+                <div>
+                  <h3>{t('features.' + key + '.title')}</h3>
+                  <p>{t('features.' + key + '.description')}</p>
+                </div>
               </div>
             ))}
           </div>

@@ -57,6 +57,31 @@ test.describe('shared pocket lifecycle', () => {
       await phone.getByRole('textbox', { name: 'Search' }).fill('Weekly');
       await expect(phone.getByText('December household money', { exact: true })).not.toBeVisible();
       await expect(phone.getByText('Weekly groceries', { exact: true })).toBeVisible();
+
+      const entryActions = phone.getByLabel('Actions for Weekly groceries');
+      await entryActions.focus();
+      await entryActions.press('Enter');
+      await expect(phone.getByRole('button', { name: 'Edit transaction' })).toBeVisible();
+      await entryActions.press('Escape');
+      await expect(entryActions).toBeFocused();
+      await expect(phone.getByRole('button', { name: 'Edit transaction' })).toBeHidden();
+      await entryActions.click();
+      await phone.getByRole('button', { name: 'Edit transaction' }).click();
+      const editForm = phone.getByRole('dialog');
+      await editForm.getByLabel('Amount').fill('250.00');
+      await editForm.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.locator('.balance-primary')).toContainText('3,350.50');
+
+      await phone.getByRole('textbox', { name: 'Search' }).clear();
+      await phone.getByRole('button', { name: 'Expenses Only' }).click();
+      await expect(phone.getByText('Weekly groceries', { exact: true })).toBeVisible();
+      await expect(phone.getByText('December household money', { exact: true })).toBeHidden();
+      await entryActions.click();
+      await phone.getByRole('button', { name: 'Delete transaction' }).click();
+      await phone.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(phone.getByRole('dialog')).toBeHidden();
+      await expect(phone.getByRole('region', { name: 'All Transactions' }).getByText('Weekly groceries', { exact: true })).toBeHidden();
+      await expect(page.locator('.balance-primary')).toContainText('3,600.50');
     } finally {
       await partner.close();
     }

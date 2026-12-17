@@ -3,14 +3,14 @@
 import React from 'react';
 import { useTranslations } from 'next-intl';
 import MobileModal from '@/components/ui/MobileModal';
-import { ArrowDownRight, ArrowUpRight, History, Home, Layers, Plus, User } from '@/components/icons';
+import { ArrowDownRight, ArrowUpRight, Home, Layers, Plus, Receipt, User } from '@/components/icons';
 
 interface BottomNavigationProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
-  onAddTransaction: (type: 'fund' | 'expense') => void;
-  canAddFunds: boolean;
-  canAddExpenses: boolean;
+  onAddTransaction?: (type: 'fund' | 'expense') => void;
+  canAddFunds?: boolean;
+  canAddExpenses?: boolean;
 }
 
 const BottomNavigation: React.FC<BottomNavigationProps> = ({
@@ -18,11 +18,12 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
 }) => {
   const tNav = useTranslations('mobileNav');
   const [showAddMenu, setShowAddMenu] = React.useState(false);
+  const hasEntryAction = onAddTransaction && (canAddFunds || canAddExpenses);
 
   const handleAddClick = () => {
     if (canAddFunds && canAddExpenses) setShowAddMenu(true);
-    else if (canAddFunds) onAddTransaction('fund');
-    else if (canAddExpenses) onAddTransaction('expense');
+    else if (canAddFunds) onAddTransaction?.('fund');
+    else if (canAddExpenses) onAddTransaction?.('expense');
   };
 
   return (
@@ -33,7 +34,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
                 <button
                   type="button"
                   className="sheet-row"
-                  onClick={() => { onAddTransaction('fund'); setShowAddMenu(false); }}
+                  onClick={() => { onAddTransaction?.('fund'); setShowAddMenu(false); }}
                 >
                   <div className="sheet-row-ico" style={{ background: 'var(--primary-soft)' }}>
                     <ArrowUpRight size={17} style={{ color: 'var(--primary)' }} />
@@ -48,7 +49,7 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
                 <button
                   type="button"
                   className="sheet-row"
-                  onClick={() => { onAddTransaction('expense'); setShowAddMenu(false); }}
+                  onClick={() => { onAddTransaction?.('expense'); setShowAddMenu(false); }}
                 >
                   <div className="sheet-row-ico" style={{ background: 'var(--amber-soft)' }}>
                     <ArrowDownRight size={17} style={{ color: 'var(--amber)' }} />
@@ -62,23 +63,25 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
         </div>
       </MobileModal>
 
-      <nav className="bnav" aria-label={tNav('label')}>
-        <button type="button" className={`bnav-item ${activeTab === 'home' ? 'active' : ''}`} onClick={() => onTabChange('home')}>
+      <nav className={hasEntryAction ? 'bnav' : 'bnav bnav-four'} aria-label={tNav('label')}>
+        <button type="button" className={`bnav-item ${activeTab === 'home' ? 'active' : ''}`} aria-current={activeTab === 'home' ? 'page' : undefined} onClick={() => onTabChange('home')}>
           <Home size={18} />
           <span>{tNav('home')}</span>
         </button>
-        <button type="button" className={`bnav-item ${activeTab === 'pockets' ? 'active' : ''}`} onClick={() => onTabChange('pockets')}>
+        <button type="button" className={`bnav-item ${activeTab === 'history' ? 'active' : ''}`} aria-current={activeTab === 'history' ? 'page' : undefined} onClick={() => onTabChange('history')}>
+          <Receipt size={18} />
+          <span>{tNav('history')}</span>
+        </button>
+        {hasEntryAction && (
+          <button type="button" className="bnav-item fab" onClick={handleAddClick} aria-label={tNav('add')}>
+            <Plus size={20} />
+          </button>
+        )}
+        <button type="button" className={`bnav-item ${activeTab === 'pockets' ? 'active' : ''}`} aria-current={activeTab === 'pockets' ? 'page' : undefined} onClick={() => onTabChange('pockets')}>
           <Layers size={18} />
           <span>{tNav('pockets')}</span>
         </button>
-        <button type="button" className="bnav-item fab" onClick={handleAddClick} aria-label={tNav('add')}>
-          <Plus size={20} />
-        </button>
-        <button type="button" className={`bnav-item ${activeTab === 'history' ? 'active' : ''}`} onClick={() => onTabChange('history')}>
-          <History size={18} />
-          <span>{tNav('history')}</span>
-        </button>
-        <button type="button" className={`bnav-item ${activeTab === 'settings' ? 'active' : ''}`} onClick={() => onTabChange('settings')}>
+        <button type="button" className={`bnav-item ${activeTab === 'profile' ? 'active' : ''}`} aria-current={activeTab === 'profile' ? 'page' : undefined} onClick={() => onTabChange('profile')}>
           <User size={18} />
           <span>{tNav('profile')}</span>
         </button>

@@ -11,14 +11,14 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { APP_LIMITS } from '@/constants/config';
 import { EXPENSE_CATEGORIES, Transaction } from '@/types';
-import StatCard from '@/components/ui/StatCard';
+import WorkspaceNavigation from '@/components/WorkspaceNavigation';
 import TransactionCard from '@/components/ui/TransactionCard';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import EditTransactionModal from '@/components/dashboard/EditTransactionModal';
 import DeleteTransactionModal from '@/components/dashboard/DeleteTransactionModal';
 import { toast } from 'sonner';
 import {
-  ArrowLeft, Download, Filter, Search, X,
+  Download, Filter, Search, X,
 } from '@/components/icons';
 import { useLoadUserNames } from '@/hooks/useLoadUserNames';
 
@@ -257,91 +257,92 @@ export default function AllTransactionsPage() {
 
   const hasFilters = searchTerm || filterType !== 'all' || filterCategory !== 'all' || dateFrom || dateTo;
 
-  return (
-    <div className="min-h-screen" style={{ background: 'var(--bg)' }}>
-      <nav className="nav">
-        <button
-          type="button"
-          onClick={() => router.push(`/${locale}/dashboard`)}
-          className="btn btn-icon btn-ghost"
-          aria-label={t('backToDashboard')}
-        >
-          <ArrowLeft size={18} className="directional" />
-        </button>
-        <span className="nav-name">PairBudget</span>
-        <div className="nav-spacer" />
-        <div className="nav-right">
-          <button
-            type="button"
-            onClick={() => setShowFilters(v => !v)}
-            className={`btn btn-icon ${showFilters ? 'btn-secondary' : 'btn-ghost'}`}
-            aria-label={t('toggleFilters')}
-            aria-expanded={showFilters}
-          >
-            <Filter size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={loading || Boolean(loadError) || filteredTransactions.length === 0}
-            className="btn btn-icon btn-ghost"
-            title={t('exportData')}
-            aria-label={t('exportData')}
-          >
-            <Download size={15} />
-          </button>
-        </div>
-      </nav>
+  const dateFormatter = new Intl.DateTimeFormat(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const entriesByDate = new Map<string, TransactionWithUser[]>();
+  for (const transaction of filteredTransactions) {
+    const date = dateFormatter.format(transaction.date);
+    const entries = entriesByDate.get(date);
+    if (entries) entries.push(transaction);
+    else entriesByDate.set(date, [transaction]);
+  }
 
-      <main className="ledger-main">
+  return (
+    <div className="workspace">
+      <WorkspaceNavigation page="history" />
+
+      <main className="workspace-page activity-main">
         <header className="dashboard-heading">
           <div className="min-w-0">
             <p dir="auto">{currentPocket.name}</p>
             <h1>{t('title')}</h1>
           </div>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={loading || Boolean(loadError) || filteredTransactions.length === 0}
+            className="btn btn-ghost"
+          >
+            <Download size={17} aria-hidden="true" /> {t('exportData')}
+          </button>
         </header>
+
         {!loading && !loadError && filteredTransactions.length > 0 && (
-          <section aria-label={t('visibleTotals')}>
-            <p className="ledger-totals-label">{t('visibleTotals')}</p>
-            <div className="stats-row">
-              <StatCard title={t('totalFunds')} value={formatCurrency(totalFunds, { locale, currency: preferredCurrency })} />
-              <StatCard title={t('totalExpenses')} value={formatCurrency(totalExpenses, { locale, currency: preferredCurrency })} />
-              <StatCard title={t('netBalance')} value={formatCurrency(netBalance, { locale, currency: preferredCurrency })} />
-            </div>
+          <section className="activity-summary" aria-label={t('visibleTotals')}>
+            <h2>{t('visibleTotals')}</h2>
+            <dl>
+              {([
+                ['totalFunds', totalFunds],
+                ['totalExpenses', totalExpenses],
+                ['netBalance', netBalance],
+              ] as const).map(([label, amount]) => (
+                <div key={label}>
+                  <dt>{t(label)}</dt>
+                  <dd><bdi>{formatCurrency(amount, { locale, currency: preferredCurrency })}</bdi></dd>
+                </div>
+              ))}
+            </dl>
           </section>
         )}
 
-        {/* Filters */}
-        <div className="card card-padded">
-          <div className="field" style={{ marginBottom: showFilters ? '1rem' : 0 }}>
-            <div className="input-wrap">
-              <Search />
-              <input
-                id="transaction-search"
-                type="text"
-                aria-label={tCommon('search')}
-                placeholder={tCommon('search')}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="input-base with-icon"
-              />
+        <section className="activity-ledger" aria-label={t('title')}>
+          <div className="activity-toolbar">
+            <div className="activity-controls">
+              <div className="activity-types" role="group" aria-label={t('filterType')}>
+                {([
+                  ['all', 'allTypes'],
+                  ['fund', 'fundsOnly'],
+                  ['expense', 'expensesOnly'],
+                ] as const).map(([type, label]) => (
+                  <button type="button" key={type} aria-pressed={filterType === type} onClick={() => setFilterType(type)}>
+                    {t(label)}
+                  </button>
+                ))}
+              </div>
+              <div className="input-wrap activity-search">
+                <Search size={16} aria-hidden="true" />
+                <input
+                  id="transaction-search"
+                  type="text"
+                  aria-label={tCommon('search')}
+                  placeholder={tCommon('search')}
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  className="input-base with-icon"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFilters(value => !value)}
+                className={`btn ${showFilters ? 'btn-secondary' : 'btn-ghost'} activity-filter-button`}
+                aria-expanded={showFilters}
+                aria-controls={showFilters ? 'activity-filters' : undefined}
+              >
+                <Filter size={16} aria-hidden="true" /> {t('filters')}
+              </button>
             </div>
-          </div>
 
           {showFilters && (
-            <div className="ledger-filters">
-              <div className="field" style={{ marginBottom: 0 }}>
-                <label htmlFor="filter-type" className="field-label">{t('filterType')}</label>
-                <select
-                  id="filter-type" value={filterType}
-                  onChange={(e) => setFilterType(e.target.value as 'all' | 'fund' | 'expense')}
-                  className="input-base"
-                >
-                  <option value="all">{t('allTypes')}</option>
-                  <option value="fund">{t('fundsOnly')}</option>
-                  <option value="expense">{t('expensesOnly')}</option>
-                </select>
-              </div>
+            <div className="ledger-filters" id="activity-filters">
               <div className="field" style={{ marginBottom: 0 }}>
                 <label htmlFor="filter-cat" className="field-label">{t('filterCategory')}</label>
                 <select
@@ -377,8 +378,8 @@ export default function AllTransactionsPage() {
           )}
 
           {hasFilters && (
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '.85rem', paddingTop: '.85rem', borderTop: '1px solid var(--border)' }}>
-              <span style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
+            <div className="activity-results">
+              <span role="status" style={{ fontSize: '.8rem', color: 'var(--text-muted)' }}>
                 {filteredTransactions.length} {filteredTransactions.length === 1 ? t('transaction') : t('transactions')}
               </span>
               <button type="button" onClick={clearFilters} className="btn btn-ghost btn-sm">
@@ -388,8 +389,7 @@ export default function AllTransactionsPage() {
           )}
         </div>
 
-        {/* Transactions list */}
-        <div className="tx-card">
+        <div className="activity-entries">
           {loadError && !loading ? (
             <div style={{ padding: '2rem 1.5rem', textAlign: 'center' }}>
               <h3 className="t-head" style={{ fontSize: '1rem', marginBottom: '.4rem' }}>{t('loadError')}</h3>
@@ -403,16 +403,22 @@ export default function AllTransactionsPage() {
               <LoadingSpinner size="lg" text={tCommon('loading')} />
             </div>
           ) : filteredTransactions.length > 0 ? (
-            filteredTransactions.map(tx => (
-              <TransactionCard
-                key={tx.id}
-                transaction={tx}
-                userName={tx.userName}
-                currency={preferredCurrency}
-                showActions={canManageTransaction(tx)}
-                onEdit={canManageTransaction(tx) ? () => { setSelectedTransaction(tx); setShowEditModal(true); } : undefined}
-                onDelete={canManageTransaction(tx) ? () => { setSelectedTransaction(tx); setShowDeleteModal(true); } : undefined}
-              />
+            Array.from(entriesByDate, ([date, transactions]) => (
+              <div className="activity-day" key={date}>
+                <h2>{date}</h2>
+                {transactions.map(tx => (
+                  <TransactionCard
+                    key={tx.id}
+                    transaction={tx}
+                    userName={tx.userName}
+                    currency={preferredCurrency}
+                    dateDisplay="time"
+                    showActions={canManageTransaction(tx)}
+                    onEdit={canManageTransaction(tx) ? () => { setSelectedTransaction(tx); setShowEditModal(true); } : undefined}
+                    onDelete={canManageTransaction(tx) ? () => { setSelectedTransaction(tx); setShowDeleteModal(true); } : undefined}
+                  />
+                ))}
+              </div>
             ))
           ) : (
             <div style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
@@ -436,7 +442,8 @@ export default function AllTransactionsPage() {
           )}
         </div>
 
-        {!loading && hasMore && (
+        </section>
+        {!loading && hasMore && !loadError && (
           <div style={{ display: 'flex', justifyContent: 'center' }}>
             <button type="button" onClick={() => loadTransactions(false)} disabled={isLoadingMore} className="btn btn-ghost">
               {isLoadingMore ? t('loadingMore') : t('loadMore')}

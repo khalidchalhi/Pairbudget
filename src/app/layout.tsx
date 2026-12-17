@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import '@fontsource-variable/dm-sans';
-import '@fontsource-variable/newsreader';
 import '@fontsource-variable/noto-sans-arabic';
 import "./globals.css";
 import AppToaster from '@/components/AppToaster';
@@ -20,7 +19,7 @@ export const viewport: Viewport = {
   minimumScale: 1,
   userScalable: true,
   viewportFit: "cover",
-  themeColor: "#f5f1eb",
+  themeColor: "#f3f5fa",
 };
 
 export default function RootLayout({

@@ -29,6 +29,7 @@ import {
   LogoutCurve,
   Message,
   Monitor,
+  More,
   Profile,
   Profile2User,
   ReceiptText,
@@ -110,6 +111,7 @@ export const LockIcon = createIcon(Lock, 'Lock');
 export const LogOut = createIcon(LogoutCurve, 'LogOut');
 export const Mail = createIcon(Message, 'Mail');
 export const MonitorIcon = createIcon(Monitor, 'Monitor');
+export const MoreHorizontal = createIcon(More, 'MoreHorizontal');
 export const Pencil = createIcon(Edit2, 'Pencil');
 export const Plus = createIcon(Add, 'Plus');
 export const Receipt = createIcon(ReceiptText, 'Receipt');

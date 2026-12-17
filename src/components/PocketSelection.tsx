@@ -3,15 +3,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
+import WorkspaceNavigation from '@/components/WorkspaceNavigation';
 import { useAuthStore } from '@/store/authStore';
 import { usePocketStore } from '@/store/pocketStore';
 import { logger } from '@/lib/logger';
 import { getPocket } from '@/services/pocketService';
-import { signOut, updateUserProfile } from '@/services/authService';
-import LanguageSelector from '@/components/LanguageSelector';
+import { updateUserProfile } from '@/services/authService';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import PocketList from '@/components/pocket-setup/PocketList';
-import { LogOut, PairBudgetMark } from '@/components/icons';
 import { Pocket } from '@/types';
 import PocketSetup from '@/components/PocketSetup';
 
@@ -21,6 +20,7 @@ const PocketSelection: React.FC = () => {
   const router = useRouter();
   const locale = useLocale();
   const t = useTranslations('pocketSetup');
+  const tCommon = useTranslations('common');
   const [userPockets, setUserPockets] = useState<Pocket[]>([]);
   const [loading, setLoading] = useState(true);
   const [showCreateNew, setShowCreateNew] = useState(false);
@@ -73,11 +73,6 @@ const PocketSelection: React.FC = () => {
     }
   }, [user, userProfile, setUserProfile, setCurrentPocket, loadingPocketId]);
 
-  const handleSignOut = async () => {
-    try { await signOut(); router.push(`/${locale}`); }
-    catch (err) { logger.error('Error signing out', { error: err }); }
-  };
-
   useEffect(() => {
     const handleKeydown = (event: KeyboardEvent) => {
       if (event.altKey && (event.key === 'h' || event.key === 'H')) {
@@ -92,29 +87,15 @@ const PocketSelection: React.FC = () => {
   if (showCreateNew) return <PocketSetup isModal={false} />;
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: 'var(--bg)' }}>
-      <nav className="nav">
-        <button type="button" className="nav-logo" onClick={() => router.push(`/${locale}`)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
-          <div className="nav-mark"><PairBudgetMark /></div>
-          <span className="nav-name">PairBudget</span>
-        </button>
-        <div className="nav-spacer" />
-        <div className="nav-right">
-          <span className="nav-user">Welcome, <strong>{userProfile?.name || user?.displayName || user?.email?.split('@')[0]}</strong></span>
-          <LanguageSelector />
-          <button type="button" onClick={handleSignOut} className="btn btn-ghost btn-sm" aria-label="Sign Out">
-            <LogOut size={14} />
-            <span>Sign Out</span>
-          </button>
-        </div>
-      </nav>
+    <div className="workspace">
+      <WorkspaceNavigation page="pockets" />
 
-      <div className="pockets-inner">
+      <main className="workspace-page pockets-inner">
         <div className="page-top-row">
           <div>
-            <h1 className="pt-title">Choose Your Pocket</h1>
+            <h1 className="pt-title">{t('choosePocket')}</h1>
             <div className="pt-sub">
-              You have {userPockets.length} pocket{userPockets.length !== 1 ? 's' : ''} available — select one to continue.
+              {t('chooseCount', { count: userPockets.length })}
             </div>
           </div>
           <button type="button" className="btn btn-primary" onClick={() => setShowCreateNew(true)}>
@@ -124,19 +105,18 @@ const PocketSelection: React.FC = () => {
 
         {loading ? (
           <div style={{ textAlign: 'center', padding: '3rem 0' }}>
-            <LoadingSpinner size="lg" text="Loading your pockets..." />
+            <LoadingSpinner size="lg" text={tCommon('loading')} />
           </div>
         ) : (
           <PocketList
             pockets={userPockets}
             onSelect={handlePocketSelect}
-            onDelete={() => { /* Disabled in selection view */ }}
             locale={locale}
             preferredCurrency={userProfile?.preferredCurrency}
             isLoading={!!loadingPocketId}
           />
         )}
-      </div>
+      </main>
     </div>
   );
 };

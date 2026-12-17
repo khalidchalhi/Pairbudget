@@ -1,27 +1,30 @@
 # PairBudget
 
-PairBudget is a shared ledger for two people. The identity draws on paper slips and the envelopes people use to set aside household money.
+PairBudget is a shared household ledger for two people. Organize each screen around what they have left, what moved, and who was involved.
 
 ## Identity
 
-- The mark joins two folded slips across a diagonal seam. Use the brick version on light surfaces and the paper version on brick or ink. The unboxed mark needs room on every side equal to at least one sixth of its width.
-- Brick `#A53E2B` carries the primary action, the balance, and the mark. The working surfaces use Paper `#F5F1EB`, Oat `#EDE7DF`, and Ink `#28231F`. Reserve semantic colors for financial direction, warnings, and errors.
-- DM Sans sets forms, navigation, and descriptions. Newsreader gives pocket names and balances an editorial voice. Noto Sans Arabic sets Arabic display and interface text.
-- Keep copy specific to the task. Use “Add funds”, “Record an expense”, and “Invite partner” in the places where those actions happen.
+- The mark joins two folded slips. The dashboard and homepage enlarge the fold on the balance and example surfaces to connect the working app with the public site.
+- Cobalt `#2943C5` carries the balance and primary actions. Slate `#171D34`, mist `#F3F5FA`, and white carry the working surfaces. Reserve semantic colors for financial direction, warnings, and errors.
+- DM Sans handles Latin interface text and figures. Noto Sans Arabic handles Arabic. Use tabular figures and isolate amounts and user-entered names when they mix text directions.
 
 ## Interface
 
-- Use the spacing, radii, and page geometry in [globals.css](src/app/globals.css). Controls have a 44 px minimum target. Use logical CSS properties for Arabic and allow long amounts and descriptions to wrap.
-- The pocket dashboard starts with its name and entry actions, then the current balance, ledger, and pocket actions. The balance is the sole high-color surface. On narrow screens, balance spans both totals and pocket details follow the ledger.
-- Management and history use a shared page gutter. Keep create and join available from pocket management and keep row actions next to their record.
-- Use the same visible feedback for mouse, touch, and keyboard. Limit motion to short feedback on controls and overlay transitions, with reduced motion support.
+- Desktop uses a single workspace header with Home, History, Pockets, language, and account actions. Mobile keeps the destinations in the bottom dock and the add action within thumb reach on the dashboard.
+- Use the desktop grid for a running balance and member details alongside recent activity. Stack balance, activity, and members in that order on a phone. The balance meter uses recorded spending divided by total funds.
+- History reads as a dated statement. Keep amounts aligned, retain time and attribution, group row actions in a keyboard-accessible disclosure, and put search and filters directly above the records. Totals refer to the results shown.
+- Pocket management lists names, members, balances, and actions in rows. Profile puts account and language preferences side by side on desktop and stacks them on mobile.
+- Use the spacing and geometry tokens in [globals.css](src/app/globals.css). Maintain 44 px interactive targets, keyboard focus, right-to-left layouts, and reduced-motion support.
+
+## Design references
+
+- Clario shows how a public page can explain a financial app using a product preview. PairBudget uses its own sample household ledger in a wide preview below the headline. [Clario on Dribbble](https://dribbble.com/shots/26831302-Clario-home-page)
+- Uizard's expense tracker demonstrates a compact transaction workspace. PairBudget applies that density to a dated statement with an inline search and filter toolbar. [Expense tracking template](https://uizard.io/templates/web-app-templates/expense-tracking-web-app/)
+- Pinterest's mobile examples and Kodo's household concept informed the compact dock, prominent balance, and explicit member area. [Mobile finance examples](https://www.pinterest.com/pin/328129522875294547/) · [Kodo on Dribbble](https://dribbble.com/shots/27217583-Kodo-Family-Budget-Management-Finance-App-by-Taqwah)
 
 ## Brand assets
 
-- [Brand board](docs/brand/board.png)
-- [Vector mark](docs/brand/mark.svg)
-- [Outlined wordmark and mark](docs/brand/wordmark.svg)
-- [App icon](src/app/icon.svg)
-- [Paper still life](docs/brand/paper-study.webp)
+- [Current app icon](src/app/icon.svg)
+- [Original brick brand board](docs/brand/board.png), [vector mark](docs/brand/mark.svg), and [outlined wordmark](docs/brand/wordmark.svg)
 
 Interface cleanup informed by [Unslop by Damir Sokolovsky](https://heydamir.design/unslop).
