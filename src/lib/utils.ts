@@ -46,6 +46,10 @@ const normalizeCurrencyCode = (currency?: string) => {
   return /^[A-Z]{3}$/.test(upper) ? upper : fallback;
 };
 
+export function moneyTone(amount: number) {
+  return amount > 0 ? 'positive' : amount < 0 ? 'negative' : 'neutral';
+}
+
 export function formatCurrency(amount: number, options: FormatCurrencyOptions = {}): string {
   const locale = getResolvedLocale(options.locale);
   const currency = normalizeCurrencyCode(options.currency);

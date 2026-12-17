@@ -40,8 +40,8 @@ const TransactionCardComponent: React.FC<TransactionCardProps> = ({
   }
 
   return (
-    <div className="tx-row">
-      <div className={`tx-dir ${isFund ? 'up' : 'dn'}`} aria-hidden="true">
+    <div className="tx-row" data-money={isFund ? 'positive' : 'negative'}>
+      <div className="tx-dir" aria-hidden="true">
         {isFund ? <ArrowUpRight /> : <ArrowDownRight />}
       </div>
       <div className="tx-body">
@@ -52,7 +52,7 @@ const TransactionCardComponent: React.FC<TransactionCardProps> = ({
           <span className="tx-date">{dateText}</span>
         </div>
       </div>
-      <bdi className={`tx-amt ${isFund ? 'up' : 'dn'}`}>
+      <bdi className="tx-amt">
         {isFund ? '+' : '−'}{formatCurrency(transaction.amount, { locale, currency })}
       </bdi>
       {showActions && (onEdit || onDelete) && (

@@ -7,7 +7,7 @@ import { QueryDocumentSnapshot } from 'firebase/firestore';
 import { useAuthStore } from '@/store/authStore';
 import { usePocketStore } from '@/store/pocketStore';
 import { deleteTransaction, fetchTransactionsPage, getPocket, updateTransaction } from '@/services/pocketService';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency, formatDate, moneyTone } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { APP_LIMITS } from '@/constants/config';
 import { EXPENSE_CATEGORIES, Transaction } from '@/types';
@@ -291,11 +291,11 @@ export default function AllTransactionsPage() {
             <h2>{t('visibleTotals')}</h2>
             <dl>
               {([
-                ['totalFunds', totalFunds],
-                ['totalExpenses', totalExpenses],
-                ['netBalance', netBalance],
-              ] as const).map(([label, amount]) => (
-                <div key={label}>
+                ['totalFunds', totalFunds, 'positive'],
+                ['totalExpenses', totalExpenses, 'negative'],
+                ['netBalance', netBalance, moneyTone(netBalance)],
+              ] as const).map(([label, amount, tone]) => (
+                <div key={label} data-money={tone}>
                   <dt>{t(label)}</dt>
                   <dd><bdi>{formatCurrency(amount, { locale, currency: preferredCurrency })}</bdi></dd>
                 </div>

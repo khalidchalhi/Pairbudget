@@ -18,6 +18,7 @@ test.describe('shared pocket lifecycle', () => {
     await page.getByLabel('Pocket Name').fill(pocketName);
     await page.getByRole('button', { name: 'Create Pocket', exact: true }).click();
     await expect(page.getByRole('heading', { name: pocketName })).toBeVisible();
+    await expect(page.locator('.balance-primary')).toHaveAttribute('data-money', 'neutral');
     await page.getByRole('button', { name: 'Add Transaction', exact: true }).click();
     const fundForm = page.getByRole('dialog');
     await fundForm.getByLabel('Amount').fill('3600.50');
@@ -51,6 +52,9 @@ test.describe('shared pocket lifecycle', () => {
       await expenseForm.getByRole('button', { name: 'Record Expense', exact: true }).last().click();
       await expect(page.getByText('Weekly groceries', { exact: true })).toBeVisible();
       await expect(phone.locator('.balance-primary')).toContainText('3,365.25');
+      await expect(phone.locator('.balance-primary')).toHaveAttribute('data-money', 'positive');
+      await expect(phone.locator('.tx-row').filter({ hasText: 'Weekly groceries' })).toHaveAttribute('data-money', 'negative');
+      await expect(phone.locator('.tx-row').filter({ hasText: 'December household money' })).toHaveAttribute('data-money', 'positive');
 
       await phone.goto('/en/all-transactions');
       await expect(phone.getByText('Weekly groceries', { exact: true })).toBeVisible();
@@ -68,9 +72,11 @@ test.describe('shared pocket lifecycle', () => {
       await entryActions.click();
       await phone.getByRole('button', { name: 'Edit transaction' }).click();
       const editForm = phone.getByRole('dialog');
-      await editForm.getByLabel('Amount').fill('250.00');
+      await editForm.getByLabel('Amount').fill('3855.50');
       await editForm.getByRole('button', { name: 'Save changes' }).click();
-      await expect(page.locator('.balance-primary')).toContainText('3,350.50');
+      await expect(page.locator('.balance-primary')).toContainText('255');
+      await expect(page.locator('.balance-primary')).toHaveAttribute('data-money', 'negative');
+      await expect(phone.locator('.activity-summary [data-money]').last()).toHaveAttribute('data-money', 'negative');
 
       await phone.getByRole('textbox', { name: 'Search' }).clear();
       await phone.getByRole('button', { name: 'Expenses Only' }).click();
@@ -82,6 +88,7 @@ test.describe('shared pocket lifecycle', () => {
       await expect(phone.getByRole('dialog')).toBeHidden();
       await expect(phone.getByRole('region', { name: 'All Transactions' }).getByText('Weekly groceries', { exact: true })).toBeHidden();
       await expect(page.locator('.balance-primary')).toContainText('3,600.50');
+      await expect(page.locator('.balance-primary')).toHaveAttribute('data-money', 'positive');
     } finally {
       await partner.close();
     }

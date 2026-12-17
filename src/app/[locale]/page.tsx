@@ -9,6 +9,7 @@ import LoadingSpinner from '@/components/LoadingSpinner';
 import FirebaseStatus from '@/components/FirebaseStatus';
 import LanguageSelector from '@/components/LanguageSelector';
 import { isFirebaseConfigured } from '@/lib/firebase-init';
+import { moneyTone } from '@/lib/utils';
 import { setUserLocale } from '@/i18n/locale';
 import { ArrowDownRight, ArrowRight, ArrowUpRight, LockIcon, PairBudgetMark, Receipt, RefreshCw, Users } from '@/components/icons';
 
@@ -83,6 +84,7 @@ export default function HomePage() {
     { label: t('preview.groceries'), amount: -235 },
     { label: t('preview.bills'), amount: -1200 },
   ];
+  const exampleBalance = example.reduce((sum, entry) => sum + entry.amount, 0);
   const currency = (value: number) => format.number(value, { style: 'currency', currency: 'MAD', maximumFractionDigits: 0 });
   const features = [
     { key: 'twoPersonFocus', icon: Users },
@@ -127,15 +129,15 @@ export default function HomePage() {
               <div className="preview-sheet">
                 <div className="preview-balance">
                   <p>{t('pocket.balance')}</p>
-                  <bdi>{currency(example.reduce((sum, entry) => sum + entry.amount, 0))}</bdi>
+                  <bdi data-money={moneyTone(exampleBalance)}>{currency(exampleBalance)}</bdi>
                   <div className="balance-meter" aria-hidden="true"><span style={{ inlineSize: '40%' }} /></div>
                 </div>
                 <div className="preview-activity">
                   <h2><Receipt size={16} aria-hidden="true" /> {t('preview.activity')}</h2>
                   <ul className="preview-entries">
                     {example.map(({ label, amount }) => (
-                      <li key={label}>
-                        <span className={amount > 0 ? 'preview-direction preview-in' : 'preview-direction'} aria-hidden="true">
+                      <li key={label} data-money={moneyTone(amount)}>
+                        <span className="preview-direction" aria-hidden="true">
                           {amount > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
                         </span>
                         <span>{label}</span>

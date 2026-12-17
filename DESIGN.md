@@ -5,7 +5,8 @@ PairBudget is a shared household ledger for two people. Organize each screen aro
 ## Identity
 
 - The mark joins two folded slips. The dashboard and homepage enlarge the fold on the balance and example surfaces to connect the working app with the public site.
-- Cobalt `#2943C5` carries the balance and primary actions. Slate `#171D34`, mist `#F3F5FA`, and white carry the working surfaces. Reserve semantic colors for financial direction, warnings, and errors.
+- Cobalt `#2943C5` carries primary actions and the zero balance. Slate `#171D34`, mist `#F3F5FA`, and white carry the working surfaces.
+- Green `#08774F` marks funds and positive balances. Red `#C12D40` marks spending and negative balances. Keep signs, arrows, and the balance status visible alongside color. The meter shows the available share in green and the spent share in red.
 - DM Sans handles Latin interface text and figures. Noto Sans Arabic handles Arabic. Use tabular figures and isolate amounts and user-entered names when they mix text directions.
 
 ## Interface

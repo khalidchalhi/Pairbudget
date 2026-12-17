@@ -8,7 +8,7 @@ import { usePocketStore } from '@/store/pocketStore';
 import { addTransaction, deleteTransaction, ensurePocketInvite, getPocket, leavePocket, updateTransaction } from '@/services/pocketService';
 import { updateUserProfile } from '@/services/authService';
 import { exportUserData } from '@/services/exportService';
-import { formatCurrency, generateInviteLink } from '@/lib/utils';
+import { formatCurrency, generateInviteLink, moneyTone } from '@/lib/utils';
 import { Pocket, Transaction } from '@/types';
 import WorkspaceNavigation from '@/components/WorkspaceNavigation';
 import TransactionCard from '@/components/ui/TransactionCard';
@@ -320,7 +320,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
 
           <div className="dashboard-content">
             <section className="dashboard-balance" aria-labelledby="balance-heading">
-              <div className="balance-primary">
+              <div className="balance-primary" data-money={moneyTone(currentBalance)}>
                 <PairBudgetMark className="balance-mark" size={176} aria-hidden="true" />
                 <h2 id="balance-heading">{tDashboard('stats.currentBalance')}</h2>
                 <p style={figureWidth(balanceLabel)}><bdi>{balanceLabel}</bdi></p>
@@ -333,11 +333,11 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
                   </div>
                 )}
                 <dl className="balance-totals">
-                  <div>
+                  <div data-money="positive">
                     <dt><ArrowUpRight size={15} aria-hidden="true" /> {tDashboard('stats.totalFunded')}</dt>
                     <dd style={figureWidth(fundedLabel)}><bdi>{fundedLabel}</bdi></dd>
                   </div>
-                  <div>
+                  <div data-money="negative">
                     <dt><ArrowDownRight size={15} aria-hidden="true" /> {tDashboard('stats.totalSpent')}</dt>
                     <dd style={figureWidth(spentLabel)}><bdi>{spentLabel}</bdi></dd>
                   </div>

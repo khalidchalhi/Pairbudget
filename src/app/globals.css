@@ -28,7 +28,10 @@
   --amber-soft: #f7edd9;
   --blue: #3f5c75;
   --blue-soft: #eaf0f4;
-  --positive: #365f4b;
+  --positive: #08774f;
+  --positive-soft: #e3f7ed;
+  --negative: #c12d40;
+  --negative-soft: #ffebee;
 
   --f-head: 'DM Sans Variable', sans-serif;
   --f-body: 'DM Sans Variable', sans-serif;
@@ -306,6 +309,10 @@ textarea.input-base, select.input-base { line-height: 1.5; }
 /* =============================================
    Transactions card
    ============================================= */
+[data-money="positive"] { --money-color: var(--positive); --money-tint: var(--positive-soft); }
+[data-money="negative"] { --money-color: var(--negative); --money-tint: var(--negative-soft); }
+.tx-amt, .preview-sheet bdi, .balance-totals dd, .balance-totals svg, .activity-summary dd { color: var(--money-color, var(--text)); }
+.tx-dir, .preview-direction { color: var(--money-color); background: var(--money-tint); }
 .tx-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-xl); }
 .tx-card-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-block-end: 1px solid var(--border); }
 .tx-card-title { font-size: .9375rem; font-weight: 700; color: var(--text); }
@@ -318,13 +325,11 @@ textarea.input-base, select.input-base { line-height: 1.5; }
   padding: var(--space-2) var(--space-5);
 }
 .tx-row + .tx-row { border-block-start: 1px solid var(--border); }
-.tx-dir { width: 36px; height: 36px; border-radius: var(--r-lg); display: grid; place-items: center; color: var(--text-mid); background: var(--bg); }
-.tx-dir.up { background: var(--primary-soft); color: var(--primary-dark); }
+.tx-dir { width: 36px; height: 36px; border-radius: var(--r-lg); display: grid; place-items: center; }
 .tx-dir svg { width: 16px; height: 16px; }
 .tx-body { min-width: 0; display: grid; gap: var(--space-1); }
 .tx-name { min-width: 0; font-size: .875rem; font-weight: 700; overflow-wrap: anywhere; text-align: start; }
 .tx-amt { font-size: .875rem; font-weight: 700; overflow-wrap: anywhere; text-align: end; }
-.tx-amt.up { color: var(--positive); }
 .tx-meta { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); font-size: .75rem; color: var(--text-muted); overflow-wrap: anywhere; }
 .tx-category { color: var(--text-mid); font-weight: 600; }
 .tx-menu { position: relative; }
@@ -674,8 +679,7 @@ textarea.input-base, select.input-base { line-height: 1.5; }
 }
 .preview-entries li + li { border-top: 1px solid var(--border); }
 .preview-entries li bdi { text-align: end; font-weight: 700; }
-.preview-direction { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-sm); background: var(--bg); color: var(--text-mid); }
-.preview-direction.preview-in { color: var(--primary); background: var(--primary-soft); }
+.preview-direction { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-sm); }
 .landing-features { padding-block: var(--space-12) var(--space-16); }
 .landing-features h2 { font: 700 clamp(1.75rem, 3vw, 2.5rem)/1.12 var(--f-display); letter-spacing: -.04em; }
 .landing-feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); margin-block-start: var(--space-6); }
@@ -789,8 +793,8 @@ textarea.input-base, select.input-base { line-height: 1.5; }
   min-height: 184px;
   padding: var(--space-6);
   gap: var(--space-2);
-  background: var(--primary);
-  color: var(--on-accent);
+  background: var(--money-tint, var(--primary));
+  color: var(--money-color, var(--on-accent));
   container-type: inline-size;
 }
 .balance-primary h2 { font-size: .875rem; font-weight: 600; }
@@ -801,11 +805,11 @@ textarea.input-base, select.input-base { line-height: 1.5; }
   overflow-wrap: anywhere;
   font-weight: 600;
 }
-.balance-primary small { color: #edf0ff; font-size: .8125rem; }
-.balance-mark { position: absolute; inset-inline-end: -18px; inset-block-end: -18px; width: min(48%, 176px); height: auto; opacity: .16; z-index: -1; }
+.balance-primary small { font-size: .8125rem; font-weight: 500; }
+.balance-mark { position: absolute; inset-inline-end: -18px; inset-block-end: -18px; width: min(48%, 176px); height: auto; opacity: .1; z-index: -1; }
 .balance-breakdown { padding: var(--space-5) var(--space-6); }
-.balance-meter { display: flex; height: 6px; overflow: hidden; margin-block-end: var(--space-4); border-radius: var(--r-full); background: var(--primary-soft); }
-.balance-meter > span { background: var(--primary); }
+.balance-meter { display: flex; justify-content: flex-end; height: 6px; overflow: hidden; margin-block-end: var(--space-4); border-radius: var(--r-full); background: var(--positive); }
+.balance-meter > span { background: var(--negative); outline: 2px solid var(--card); }
 .balance-totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .balance-totals > div { min-width: 0; container-type: inline-size; }
 .balance-totals dt { display: flex; align-items: center; gap: var(--space-1); font-size: .8125rem; color: var(--text-muted); }
@@ -993,9 +997,9 @@ textarea.input-base, select.input-base { line-height: 1.5; }
   .activity-types button { flex: 1; padding-inline: var(--space-2); }
   .activity-search { max-width: none; margin-inline-start: 0; }
   .activity-summary { padding: var(--space-3); }
-  .activity-summary dl { gap: var(--space-2); }
-  .activity-summary dl div { padding-inline-start: var(--space-2); }
-  .activity-summary dd { font-size: .875rem; }
+  .activity-summary dl { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
+  .activity-summary dl div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); border: 0; padding-inline-start: 0; }
+  .activity-summary dd { font-size: .875rem; text-align: end; }
   .tx-row { align-content: center; column-gap: var(--space-2); row-gap: var(--space-1); }
   .tx-dir { grid-column: 1; grid-row: 1 / 3; width: 28px; height: 28px; border-radius: var(--r); }
   .tx-body { display: contents; }
