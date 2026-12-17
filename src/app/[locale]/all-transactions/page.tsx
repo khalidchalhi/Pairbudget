@@ -5,12 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { QueryDocumentSnapshot } from 'firebase/firestore';
 import { useAuthStore } from '@/store/authStore';
-import { usePocketStore } from '@/store/pocketStore';
-import { deleteTransaction, fetchTransactionsPage, getPocket, updateTransaction } from '@/services/pocketService';
+import { deleteTransaction, fetchTransactionsPage, subscribeToPocket, updateTransaction } from '@/services/pocketService';
+import { isActivePocketMember } from '@/lib/pocketPermissions';
 import { formatCurrency, formatDate, moneyTone } from '@/lib/utils';
 import { logger } from '@/lib/logger';
 import { APP_LIMITS } from '@/constants/config';
-import { EXPENSE_CATEGORIES, Transaction } from '@/types';
+import { EXPENSE_CATEGORIES, Pocket, Transaction } from '@/types';
 import WorkspaceNavigation from '@/components/WorkspaceNavigation';
 import { Disclosure, IconSwap, LedgerSkeleton, TabMarker } from '@/components/ui/Motion';
 import { motion } from 'motion/react';
@@ -36,12 +36,10 @@ export default function AllTransactionsPage() {
   const tNav = useTranslations('mobileNav');
   const { user, userProfile, loading: authLoading } = useAuthStore();
   const preferredCurrency = userProfile?.preferredCurrency;
-  const pocketStore = usePocketStore(state => state.currentPocket);
   const selectedPocketId = userProfile?.currentPocketId;
-  const [loadedPocket, setLoadedPocket] = useState<typeof pocketStore>(null);
+  const [loadedPocket, setLoadedPocket] = useState<Pocket | null>(null);
   const [pocketLoadFailed, setPocketLoadFailed] = useState(false);
-  const currentPocket = pocketStore?.id === selectedPocketId ? pocketStore
-    : loadedPocket?.id === selectedPocketId ? loadedPocket : null;
+  const currentPocket = loadedPocket?.id === selectedPocketId ? loadedPocket : null;
   const requestId = useRef(0);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -91,15 +89,17 @@ export default function AllTransactionsPage() {
       if (userProfile) router.replace('/' + locale + '/dashboard');
       return;
     }
-    if (pocketStore?.id === selectedPocketId) return;
-    let active = true;
-    getPocket(selectedPocketId).then((pocket) => {
-      if (!active) return;
-      if (!pocket) router.replace('/' + locale + '/dashboard');
-      else setLoadedPocket(pocket);
-    }).catch(() => { if (active) setPocketLoadFailed(true); });
-    return () => { active = false; };
-  }, [authLoading, locale, pocketStore?.id, router, selectedPocketId, user, userProfile]);
+    // Either member can delete the pocket while the other is viewing History.
+    return subscribeToPocket(selectedPocketId, pocket => {
+      setPocketLoadFailed(false);
+      if (!pocket || !isActivePocketMember(pocket, user.uid)) {
+        setLoadedPocket(null);
+        router.replace('/' + locale + '/dashboard');
+        return;
+      }
+      setLoadedPocket(pocket);
+    }, () => setPocketLoadFailed(true));
+  }, [authLoading, locale, router, selectedPocketId, user, userProfile]);
 
   const loadTransactions = async (reset = false) => {
     if (!currentPocket) return;

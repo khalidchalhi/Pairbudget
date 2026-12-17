@@ -22,14 +22,10 @@ const destinations = [
 export type WorkspacePage = 'home' | 'history' | 'pockets' | 'profile';
 interface WorkspaceNavigationProps {
   page: WorkspacePage;
-  entry?: {
-    onAddTransaction: (type: 'fund' | 'expense') => void;
-    canAddFunds: boolean;
-    canAddExpenses: boolean;
-  };
+  onAddTransaction?: (type: 'fund' | 'expense') => void;
 }
 
-export default function WorkspaceNavigation({ page, entry }: WorkspaceNavigationProps) {
+export default function WorkspaceNavigation({ page, onAddTransaction }: WorkspaceNavigationProps) {
   const locale = useLocale();
   const router = useRouter();
   const t = useTranslations('mobileNav');
@@ -105,7 +101,7 @@ export default function WorkspaceNavigation({ page, entry }: WorkspaceNavigation
       </div>
     </header>
     <div className="workspace-mobile-dock">
-      <BottomNavigation activeTab={page} onTabChange={navigate} {...entry} />
+      <BottomNavigation activeTab={page} onTabChange={navigate} onAddTransaction={onAddTransaction} />
     </div>
     </>
   );

@@ -52,7 +52,7 @@ test.describe('shared pocket lifecycle', () => {
   });
 
   test('two members join, write, and sync a shared ledger', async ({ page, browser }, testInfo) => {
-    test.setTimeout(65_000);
+    test.setTimeout(90_000);
     const suffix = Date.now() + '-' + testInfo.project.name.replace(/\s+/g, '-').toLowerCase();
     const pocketName = 'Household budget';
     await page.goto('/en');
@@ -67,7 +67,7 @@ test.describe('shared pocket lifecycle', () => {
     const fundForm = page.getByRole('dialog');
     await fundForm.getByLabel('Amount').fill('3600.50');
     await fundForm.getByLabel('Description').fill('December household money');
-    await fundForm.getByRole('button', { name: 'Add Funds', exact: true }).click();
+    await fundForm.locator('button[type=submit]').click();
     await expect(page.getByText('December household money', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Invite Partner', exact: true }).click();
@@ -152,8 +152,50 @@ test.describe('shared pocket lifecycle', () => {
       await expect(activeBalance).toContainText('3,600.50');
       await expect(activeBalance).toHaveAttribute('data-money', 'positive');
       await page.keyboard.press('Escape');
-      await page.goto('/en/pocket-setup');
-      await expect(page.locator('.pocket-list-balance')).toHaveAttribute('data-money', 'positive');
+
+      // The provider can also spend, using either the desktop action or the mobile menu.
+      if (await page.locator('.bnav').isVisible()) {
+        await page.getByRole('button', { name: 'Add', exact: true }).click();
+        await expect(page.locator('.sheet-row')).toHaveCount(2);
+        await page.locator('.sheet-row').filter({ hasText: 'Add Expense' }).click();
+      } else {
+        await page.getByRole('button', { name: 'Add Expense', exact: true }).click();
+      }
+      await fundForm.getByLabel('Amount').fill('100');
+      await fundForm.getByLabel('Description').fill('Provider groceries');
+      await fundForm.getByLabel('Category').selectOption('Groceries');
+      await fundForm.locator('button[type=submit]').click();
+      await expect(page.locator('.balance-primary')).toContainText('3,500.50');
+
+      // The spender can fund the same pocket without gaining control over the provider's entries.
+      await phone.locator('.bnav [data-page=home]').click();
+      await expect(phone.getByText('Provider groceries')).toBeVisible();
+      await expect(phone.getByLabel('Actions for Provider groceries')).toHaveCount(0);
+      await phone.getByRole('button', { name: 'Add', exact: true }).click();
+      await phone.locator('.sheet-row').filter({ hasText: 'Add Funds' }).click();
+      await expenseForm.getByLabel('Amount').fill('50');
+      await expenseForm.getByLabel('Description').fill('Spender funding');
+      await expenseForm.locator('button[type=submit]').click();
+      await expect(page.getByText('Spender funding')).toBeVisible();
+      await expect(page.locator('.balance-primary')).toContainText('3,550.50');
+      if (testInfo.project.name === 'Desktop Chrome') {
+        await page.getByRole('link', { name: 'History' }).click();
+        await expect(page.locator('.activity-day')).toContainText('Spender funding');
+      }
+      await phone.locator('.bnav [data-page=pockets]').click();
+      await expect(phone.locator('.pocket-list-balance')).toHaveAttribute('data-money', 'positive');
+      await phone.getByRole('button', { name: 'Edit', exact: true }).click();
+      await phone.getByRole('button', { name: 'Delete ' + pocketName }).click();
+      const confirm = phone.getByRole('dialog');
+      const submit = confirm.getByRole('button', { name: 'Delete Pocket', exact: true });
+      await expect(submit).toBeDisabled();
+      await confirm.locator('#delete-pocket-confirm').fill('DELETE');
+      await submit.click();
+      await expect(phone.getByLabel('Pocket Name')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'This pocket is no longer available' })).toBeVisible();
+      await page.getByRole('button', { name: 'Manage Pockets' }).click();
+      await expect(page.getByLabel('Pocket Name')).toBeVisible();
+      await expect(page.locator('.pocket-list-row')).toHaveCount(0);
     } finally {
       await partner.close();
     }

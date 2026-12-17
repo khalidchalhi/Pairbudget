@@ -22,15 +22,13 @@ interface AddTransactionModalProps {
   initialType: 'fund' | 'expense';
   onSubmit: (data: TransactionFormData) => Promise<void>;
   isSubmitting: boolean;
-  canAddFunds: boolean;
-  canAddExpenses: boolean;
 }
 
 const DESCRIPTION_MAX = 500;
 const createClientMutationId = () => crypto.randomUUID();
 
 const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
-  isOpen, onClose, initialType, onSubmit, isSubmitting, canAddFunds, canAddExpenses,
+  isOpen, onClose, initialType, onSubmit, isSubmitting,
 }) => {
   const tT = useTranslations('transactions');
   const indicator = React.useId();
@@ -66,28 +64,26 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
     >
       <form id="add-tx-form" onSubmit={handleSubmit}>
         <div className="modal-body">
-          {canAddFunds && canAddExpenses && (
-            <div className="tab-toggle" style={{ marginBottom: '1.25rem' }}>
-              <button
-                type="button"
-                className={`tt-btn ${formData.type === 'fund' ? 'active' : ''}`}
-                onClick={() => setFormData(prev => ({ ...prev, type: 'fund' }))}
-                aria-pressed={formData.type === 'fund'}
-              >
-                {formData.type === 'fund' && <TabMarker id={indicator} />}
-                {tT('addFunds')}
-              </button>
-              <button
-                type="button"
-                className={`tt-btn ${formData.type === 'expense' ? 'active' : ''}`}
-                onClick={() => setFormData(prev => ({ ...prev, type: 'expense' }))}
-                aria-pressed={formData.type === 'expense'}
-              >
-                {formData.type === 'expense' && <TabMarker id={indicator} />}
-                {tT('recordExpense')}
-              </button>
-            </div>
-          )}
+          <div className="tab-toggle" style={{ marginBottom: '1.25rem' }}>
+            <button
+              type="button"
+              className={`tt-btn ${formData.type === 'fund' ? 'active' : ''}`}
+              onClick={() => setFormData(prev => ({ ...prev, type: 'fund' }))}
+              aria-pressed={formData.type === 'fund'}
+            >
+              {formData.type === 'fund' && <TabMarker id={indicator} />}
+              {tT('addFunds')}
+            </button>
+            <button
+              type="button"
+              className={`tt-btn ${formData.type === 'expense' ? 'active' : ''}`}
+              onClick={() => setFormData(prev => ({ ...prev, type: 'expense' }))}
+              aria-pressed={formData.type === 'expense'}
+            >
+              {formData.type === 'expense' && <TabMarker id={indicator} />}
+              {tT('recordExpense')}
+            </button>
+          </div>
 
           <div className="field">
             <label htmlFor="tx-amount" className="field-label">{tT('csv.amount')}</label>

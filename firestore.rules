@@ -46,9 +46,11 @@ service cloud.firestore {
         && request.resource.data.deleted == true;
     }
 
-    function isPocketProvider(pocket) {
-      return ('roles' in pocket)
-        && pocket.roles[request.auth.uid] == 'provider';
+    function isActivePocketMember(pocket) {
+      return isSignedIn()
+        && !pocket.get('deleted', false)
+        && request.auth.uid in pocket.participants
+        && pocket.roles[request.auth.uid] in ['provider', 'spender'];
     }
 
     function isJoiningPocket(pocketId) {
@@ -89,11 +91,10 @@ service cloud.firestore {
     }
 
     function isSoftDeletingPocket() {
-      return isSignedIn()
-        && (request.auth.uid in resource.data.participants)
-        && isPocketProvider(resource.data)
+      return isActivePocketMember(resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['deleted', 'deletedAt', 'deletedBy'])
         && request.resource.data.deleted == true
+        && request.resource.data.deletedAt is timestamp
         && request.resource.data.deletedBy == request.auth.uid;
     }
 
@@ -252,7 +253,7 @@ service cloud.firestore {
         && ('userId' in request.resource.data)
         && ('pocketId' in request.resource.data)
         && (request.auth.uid == request.resource.data.userId)
-        && isPocketParticipant(request.resource.data.pocketId)
+        && isActivePocketMember(getPocket(request.resource.data.pocketId).data)
         && isValidTransactionCreate(transactionId)
         && hasLedgerUpdate(request.resource.data.pocketId, transactionId);
       

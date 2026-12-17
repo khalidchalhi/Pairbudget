@@ -520,7 +520,22 @@ describe('pocketService', () => {
     unsubscribe();
   });
 
-  it('deletePocket only soft-deletes the pocket and defers transaction cleanup', async () => {
+  it('rejects a stale role when deleting a pocket after leaving', async () => {
+    const transaction = {
+      get: vi.fn().mockResolvedValueOnce({
+        exists: () => true,
+        data: () => ({ participants: ['other'], roles: { former: 'spender' } }),
+      }),
+      set: vi.fn(), update: vi.fn(),
+    };
+    mockRunTransaction.mockImplementationOnce(async (_db, callback) => callback(transaction));
+    const { deletePocket } = await import('@/services/pocketService');
+    await expect(deletePocket('pocket-1', 'former')).rejects.toThrow('Only pocket members');
+    expect(transaction.update).not.toHaveBeenCalled();
+    expect(transaction.set).not.toHaveBeenCalled();
+  });
+
+  it.each(['provider-1', 'spender-1'])('allows %s to soft-delete a shared pocket and only updates their own profile', async actor => {
     const firestoreTransaction = { get: vi.fn(), update: vi.fn(), set: vi.fn() };
     firestoreTransaction.get.mockResolvedValueOnce({
       exists: () => true,
@@ -528,8 +543,8 @@ describe('pocketService', () => {
       data: () => ({
         id: 'pocket-1',
         name: 'Home',
-        participants: ['provider-1'],
-        roles: { 'provider-1': 'provider' },
+        participants: ['provider-1', 'spender-1'],
+        roles: { 'provider-1': 'provider', 'spender-1': 'spender' },
         balance: 0,
         totalFunded: 0,
         totalSpent: 0,
@@ -539,15 +554,16 @@ describe('pocketService', () => {
     mockRunTransaction.mockImplementationOnce(async (_db, callback) => callback(firestoreTransaction));
     const { deletePocket } = await import('@/services/pocketService');
 
-    await deletePocket('pocket-1', 'provider-1');
+    await deletePocket('pocket-1', actor);
 
     expect(mockGetDocs).not.toHaveBeenCalled();
     expect(firestoreTransaction.update).toHaveBeenCalledWith(
       { id: 'pocket-1' },
-      expect.objectContaining({ deleted: true, deletedBy: 'provider-1' })
+      { deleted: true, deletedBy: actor, deletedAt: expect.any(Date) }
     );
+    expect(firestoreTransaction.set).toHaveBeenCalledTimes(1);
     expect(firestoreTransaction.set).toHaveBeenCalledWith(
-      { id: 'provider-1' },
+      { id: actor },
       { pocketIds: [], currentPocketId: null },
       { merge: true },
     );

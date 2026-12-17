@@ -29,6 +29,7 @@ import { generateSecureRandomString } from '@/lib/secureRandom';
 import { enforceRateLimit } from '@/lib/rateLimiter';
 import { logger } from '@/lib/logger';
 import { writeAuditLog } from '@/lib/audit';
+import { isActivePocketMember } from '@/lib/pocketPermissions';
 
 type SubscriptionEntry = {
   cleanup: () => void;
@@ -690,7 +691,7 @@ export const addTransaction = async (
         throw new Error('Pocket not available');
       }
 
-      if (!pocketData.participants || !pocketData.participants.includes(userId)) {
+      if (!isActivePocketMember(pocketData, userId)) {
         throw new Error('You are not authorized to add transactions to this pocket');
       }
 
@@ -1126,8 +1127,8 @@ export const deletePocket = async (pocketId: string, userUid: string): Promise<v
       const pocketRef = doc(db, 'pockets', pocketId);
       const pocket = parsePocketDocument(await transaction.get(pocketRef), pocketId);
       if (!pocket || pocket.deleted) return;
-      if (!pocket.participants.includes(userUid) || pocket.roles[userUid] !== 'provider') {
-        throw new Error('Only the provider can delete this pocket');
+      if (!isActivePocketMember(pocket, userUid)) {
+        throw new Error('Only pocket members can delete this pocket');
       }
 
       const userRef = doc(db, 'users', userUid);
@@ -1150,7 +1151,7 @@ export const deletePocket = async (pocketId: string, userUid: string): Promise<v
   } catch (error) {
     return sanitizePocketServiceError(
       error,
-      ['Pocket not found', 'Only the provider can delete this pocket'],
+      ['Pocket not found', 'Only pocket members can delete this pocket'],
       'Unable to delete this pocket right now. Please try again later.',
       'Error deleting pocket',
       { pocketId, userUid }

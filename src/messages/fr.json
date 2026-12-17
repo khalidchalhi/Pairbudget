@@ -364,7 +364,7 @@
     "noPocketsDesc": "Créez votre première poche budgétaire ou rejoignez une existante pour commencer.",
     "deletePocket": "Supprimer Poche",
     "deletePocketConfirm": "Êtes-vous sûr de vouloir supprimer cette poche ?",
-    "deletePocketWarning": "Cette action ne peut pas être annulée. Toutes les transactions et données de cette poche seront définitivement supprimées.",
+    "deletePocketWarning": "La poche et toutes ses transactions seront supprimées pour tous les membres. Cette action est irréversible.",
     "deleteConfirmText": "Tapez 'DELETE' pour confirmer",
     "deleteSuccess": "Poche supprimée avec succès",
     "deleteError": "Échec de la suppression de la poche",
@@ -399,13 +399,14 @@
       "overdrawn": "À découvert"
     },
     "roles": {
+      "shared": "Les deux rôles permettent d’ajouter des fonds, d’enregistrer des dépenses et de supprimer la poche partagée.",
       "provider": {
         "name": "Fournisseur",
-        "desc": "Finance la poche et gère le budget"
+        "desc": "Peut modifier ou supprimer toute transaction"
       },
       "spender": {
         "name": "Dépensier",
-        "desc": "Enregistre les achats et les dépenses"
+        "desc": "Peut modifier ou supprimer ses propres transactions uniquement"
       }
     }
   },

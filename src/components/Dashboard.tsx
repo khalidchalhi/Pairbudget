@@ -9,6 +9,7 @@ import { addTransaction, deleteTransaction, ensurePocketInvite, getPocket, leave
 import { updateUserProfile } from '@/services/authService';
 import { exportUserData } from '@/services/exportService';
 import { formatCurrency, generateInviteLink, moneyTone } from '@/lib/utils';
+import { isActivePocketMember } from '@/lib/pocketPermissions';
 import { Pocket, Transaction } from '@/types';
 import WorkspaceNavigation from '@/components/WorkspaceNavigation';
 import TransactionCard from '@/components/ui/TransactionCard';
@@ -109,13 +110,10 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
   const recentTransactions = transactions.slice(0, 6);
   const { userNames } = useLoadUserNames([...(currentPocket?.participants ?? []), ...recentTransactions.map(t => t.userId)]);
 
-  const userRole = currentPocket?.roles[user?.uid || ''];
   const preferredCurrency = userProfile?.preferredCurrency;
   const [balanceLabel, fundedLabel, spentLabel] = [currentBalance, totalFunds, totalExpenses]
     .map(amount => formatCurrency(amount, { locale, currency: preferredCurrency }));
   const figureWidth = (label: string) => ({ '--figure-length': Math.max(7, [...label].length) }) as CSSProperties;
-  const canAddFunds = userRole === 'provider' || userRole === 'spender';
-  const canAddExpenses = userRole === 'spender';
 
   const canManageTransaction = useCallback((transaction: Transaction) => {
     if (!user || !currentPocket) return false;
@@ -133,7 +131,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
     }
     setTransactionLoading(true);
     try {
-      await addTransaction(currentPocket.id, user.uid, data.type, data.category, data.description, amount, data.clientMutationId);
+      await addTransaction(currentPocket.id, user.uid, data.type, data.type === 'expense' ? data.category : '', data.description, amount, data.clientMutationId);
       setShowTransactionForm(false);
     } catch (err) {
       logger.error('Error adding transaction', { error: err, context: { pocketId: currentPocket.id } });
@@ -264,7 +262,6 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
   if (!user || !userProfile || !currentPocket) return null;
 
   const spentShare = totalFunds > 0 ? Math.min(100, Math.max(0, totalExpenses / totalFunds * 100)) : 0;
-  const isCurrentParticipant = currentPocket.participants.includes(user.uid);
   const permissionTitle = currentPocket.deleted
     ? tDashboard('permission.deletedTitle')
     : tDashboard('permission.notParticipantTitle');
@@ -272,7 +269,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
     ? tDashboard('permission.deletedBody')
     : tDashboard('permission.notParticipantBody');
 
-  if (currentPocket.deleted || !isCurrentParticipant || !userRole) {
+  if (!isActivePocketMember(currentPocket, user.uid)) {
     return (
       <div className="workspace">
         <WorkspaceNavigation page="home" />
@@ -291,7 +288,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
 
   return (
     <div className="workspace">
-      <WorkspaceNavigation page="home" entry={{ onAddTransaction: handleAddTransaction, canAddFunds, canAddExpenses }} />
+      <WorkspaceNavigation page="home" onAddTransaction={handleAddTransaction} />
       <main className="dashboard-main workspace-page">
           {(isOffline || degradedMessage) && (
             <div className="alert alert-warning" role="status" aria-live="polite">
@@ -307,16 +304,12 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
               <h1><bdi>{currentPocket.name}</bdi></h1>
             </div>
             <div className="page-actions dashboard-entry-actions">
-              {canAddFunds && (
-                <button type="button" className={'btn ' + (canAddExpenses ? 'btn-ghost' : 'btn-primary')} onClick={() => handleAddTransaction('fund')}>
-                  <ArrowUpRight size={18} aria-hidden="true" /> {tDashboard('quickActions.addFunds')}
-                </button>
-              )}
-              {canAddExpenses && (
-                <button type="button" className="btn btn-primary" onClick={() => handleAddTransaction('expense')}>
-                  <Plus size={18} aria-hidden="true" /> {tDashboard('quickActions.addExpense')}
-                </button>
-              )}
+              <button type="button" className="btn btn-ghost" onClick={() => handleAddTransaction('fund')}>
+                <ArrowUpRight size={18} aria-hidden="true" /> {tDashboard('quickActions.addFunds')}
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => handleAddTransaction('expense')}>
+                <Plus size={18} aria-hidden="true" /> {tDashboard('quickActions.addExpense')}
+              </button>
             </div>
           </header>
 
@@ -359,7 +352,7 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
               <motion.div className="empty-panel" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
                 <h3>{tDashboard('recentTransactions.noTransactions')}</h3>
                 <p>{tDashboard('recentTransactions.noTransactionsDesc')}</p>
-                <button type="button" className="btn btn-primary" onClick={() => handleAddTransaction(canAddExpenses ? 'expense' : 'fund')}>
+                <button type="button" className="btn btn-primary" onClick={() => handleAddTransaction('fund')}>
                   {tDashboard('recentTransactions.addTransaction')}
                 </button>
               </motion.div>
@@ -424,8 +417,6 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
         initialType={transactionInitialType}
         onSubmit={handleTransactionSubmit}
         isSubmitting={transactionLoading}
-        canAddFunds={canAddFunds}
-        canAddExpenses={canAddExpenses}
       />
 
       <InviteModal

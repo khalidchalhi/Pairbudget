@@ -20,6 +20,7 @@ const RoleSelector: React.FC<RoleSelectorProps> = ({ value, onChange }) => {
 
   return (
     <div className="role-opts">
+      <p className="ro-desc">{t('shared')}</p>
       {roles.map(role => (
         <label
           key={role.id}

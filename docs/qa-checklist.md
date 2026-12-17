@@ -36,12 +36,13 @@ Initial global coverage thresholds are set slightly below the current measured b
 - Attempt invalid, missing, or already-used invite code paths.
 - Leave a pocket.
 - Delete a pocket as provider.
-- Confirm spender cannot delete a pocket.
+- Delete a shared test pocket as a spender and verify that the provider sees it is unavailable.
 
 ## Transactions
 
 - Add funds as provider.
-- Add funds as spender if the current product contract allows it.
+- Add funds as spender.
+- Add expense as provider.
 - Add expense as spender.
 - Edit own transaction.
 - Provider edits spender transaction.

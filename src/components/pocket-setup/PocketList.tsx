@@ -6,6 +6,7 @@ import { easeOut, useReduced } from '@/components/ui/Motion';
 import { ArrowRight, Check, PairBudgetMark, Trash2, Users } from '@/components/icons';
 import { useTranslations } from 'next-intl';
 import { formatCurrency, formatDate, moneyTone } from '@/lib/utils';
+import { isActivePocketMember } from '@/lib/pocketPermissions';
 import { Pocket } from '@/types';
 
 interface PocketListProps {
@@ -63,7 +64,7 @@ const PocketList: React.FC<PocketListProps> = ({
               {tone === 'negative' && <span className="pocket-overdrawn">{t('status.overdrawn')}</span>}
             </div>
             <div className="pocket-list-actions">
-              {onDelete && userId && pocket.roles[userId] === 'provider' && (
+              {onDelete && userId && isActivePocketMember(pocket, userId) && (
                 <button type="button" onClick={() => onDelete(pocket)} disabled={isLoading} className="btn btn-icon btn-text text-danger pocket-delete"
                   aria-label={t('deletePocketNamed', { name: pocket.name })}>
                   <Trash2 size={18} aria-hidden="true" />

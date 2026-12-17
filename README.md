@@ -10,7 +10,7 @@ PairBudget is a real-time, mobile-first web app that lets two people manage shar
 
 ## Features
 
-- **Two roles** — Provider funds the pocket; Spender logs expenses. Both see the same live data.
+- **Two roles** — Both members can fund the pocket, record expenses and delete the pocket. Individual transaction permissions differ by role.
 - **Real-time sync** — Firestore listeners push changes instantly to both users.
 - **Invite system** — Share a 6-character code or link to bring your partner in.
 - **Multi-pocket** — Create or join multiple pockets and switch between them.
@@ -117,12 +117,12 @@ With the app running in that shell, point `E2E_BASE_URL` at its local URL and ru
 | | Provider | Spender |
 |---|---|---|
 | Add funds | ✓ | ✓ |
-| Record expenses | — | ✓ |
+| Record expenses | ✓ | ✓ |
 | Edit any transaction | ✓ | own only |
 | Delete any transaction | ✓ | own only |
 | View full history | ✓ | ✓ |
 | Invite partners | ✓ | ✓ |
-| Delete pocket | ✓ | — |
+| Delete pocket | ✓ | ✓ |
 
 Transaction edit semantics:
 

@@ -14,7 +14,7 @@ PairBudget is a shared household ledger for two people. Organize each screen aro
 - Desktop uses a single workspace header with Home, History, Pockets, language, and account actions. Mobile keeps the destinations in the bottom dock and the add action within thumb reach on the dashboard.
 - Use the desktop grid for a running balance and member details alongside recent activity. Stack balance, activity, and members in that order on a phone. The balance meter uses recorded spending divided by total funds.
 - History reads as a dated statement. Keep amounts aligned, retain time and attribution, group row actions in a keyboard-accessible disclosure, and put search and filters directly above the records. Totals refer to the results shown.
-- On phones the full pocket row opens its dashboard. Give the name, balance, and member count with creation date their own lines. Show the current pocket with a check and a label. Edit reveals separate delete controls for providers. Creating and joining use the same sheet pattern as entering transactions.
+- On phones the full pocket row opens its dashboard. Give the name, balance, and member count with creation date their own lines. Show the current pocket with a check and a label. Edit reveals separate delete controls for either member. Creating and joining use the same sheet pattern as entering transactions.
 - Keep search and filters together on phones. Shorten the type labels before wrapping the controls. Profile puts account and language preferences side by side on desktop and stacks them on mobile.
 - Use the spacing and geometry tokens in [globals.css](src/app/globals.css). Maintain 44 px interactive targets, keyboard focus, right-to-left layouts, and reduced-motion support.
 

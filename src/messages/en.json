@@ -364,7 +364,7 @@
     "noPocketsDesc": "Create your first budget pocket or join an existing one to get started.",
     "deletePocket": "Delete Pocket",
     "deletePocketConfirm": "Are you sure you want to delete this pocket?",
-    "deletePocketWarning": "This action cannot be undone. All transactions and data in this pocket will be permanently deleted.",
+    "deletePocketWarning": "This deletes the pocket and all its transactions for everyone. You can’t undo this.",
     "deleteConfirmText": "Type 'DELETE' to confirm",
     "deleteSuccess": "Pocket deleted successfully",
     "deleteError": "Failed to delete pocket",
@@ -399,13 +399,14 @@
       "overdrawn": "Overdrawn"
     },
     "roles": {
+      "shared": "Both roles can add funds, record expenses and delete the shared pocket.",
       "provider": {
         "name": "Provider",
-        "desc": "Fund the pocket and manage the budget"
+        "desc": "Edit or delete any transaction"
       },
       "spender": {
         "name": "Spender",
-        "desc": "Log purchases and record expenses"
+        "desc": "Edit or delete only your own transactions"
       }
     }
   },

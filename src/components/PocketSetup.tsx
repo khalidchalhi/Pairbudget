@@ -7,6 +7,7 @@ import WorkspaceNavigation from '@/components/WorkspaceNavigation';
 import { useAuthStore } from '@/store/authStore';
 import { usePocketStore } from '@/store/pocketStore';
 import { logger } from '@/lib/logger';
+import { isActivePocketMember } from '@/lib/pocketPermissions';
 import { createPocket, deletePocket, getPocket, joinPocket } from '@/services/pocketService';
 import { getUserProfile, updateUserProfile } from '@/services/authService';
 import { Pocket, UserRole } from '@/types';
@@ -212,7 +213,7 @@ const PocketSetup: React.FC<PocketSetupProps> = ({ onSuccess, isModal = false })
                 <span className="compact-label">{t('myPockets')} <span className="pocket-count">({userPockets.length})</span></span>
               </h1>
               <div className="pt-sub wide-label">{t('manageCount', { count: userPockets.length })}</div>
-              {user && userPockets.some(pocket => pocket.roles[user.uid] === 'provider') && (
+              {user && userPockets.some(pocket => isActivePocketMember(pocket, user.uid)) && (
                 <button type="button" className="btn pocket-edit" disabled={loading} onClick={() => setEditing(value => !value)}>
                   {editing ? <Check size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
                   {editing ? tCommon('done') : tCommon('edit')}

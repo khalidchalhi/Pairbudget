@@ -10,61 +10,48 @@ interface BottomNavigationProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
   onAddTransaction?: (type: 'fund' | 'expense') => void;
-  canAddFunds?: boolean;
-  canAddExpenses?: boolean;
 }
 
 const BottomNavigation: React.FC<BottomNavigationProps> = ({
-  activeTab, onTabChange, onAddTransaction, canAddFunds, canAddExpenses,
+  activeTab, onTabChange, onAddTransaction,
 }) => {
   const tNav = useTranslations('mobileNav');
   const [showAddMenu, setShowAddMenu] = React.useState(false);
-  const hasEntryAction = onAddTransaction && (canAddFunds || canAddExpenses);
-
-  const handleAddClick = () => {
-    if (canAddFunds && canAddExpenses) setShowAddMenu(true);
-    else if (canAddFunds) onAddTransaction?.('fund');
-    else if (canAddExpenses) onAddTransaction?.('expense');
-  };
 
   return (
     <>
-      <MobileModal isOpen={showAddMenu} onClose={() => setShowAddMenu(false)} title={tNav('addTransaction')}>
+      <MobileModal isOpen={Boolean(onAddTransaction) && showAddMenu} onClose={() => setShowAddMenu(false)} title={tNav('addTransaction')}>
         <div className="modal-body sheet-body">
-              {canAddFunds && (
-                <button
-                  type="button"
-                  className="sheet-row"
-                  onClick={() => { onAddTransaction?.('fund'); setShowAddMenu(false); }}
-                >
-                  <div className="sheet-row-ico" style={{ background: 'var(--positive-soft)' }}>
-                    <ArrowUpRight size={17} style={{ color: 'var(--positive)' }} />
-                  </div>
-                  <div>
-                    <div className="sheet-row-name">{tNav('addFunds')}</div>
-                    <div className="sheet-row-sub">{tNav('addFundsDesc')}</div>
-                  </div>
-                </button>
-              )}
-              {canAddExpenses && (
-                <button
-                  type="button"
-                  className="sheet-row"
-                  onClick={() => { onAddTransaction?.('expense'); setShowAddMenu(false); }}
-                >
-                  <div className="sheet-row-ico" style={{ background: 'var(--negative-soft)' }}>
-                    <ArrowDownRight size={17} style={{ color: 'var(--negative)' }} />
-                  </div>
-                  <div>
-                    <div className="sheet-row-name">{tNav('addExpense')}</div>
-                    <div className="sheet-row-sub">{tNav('addExpenseDesc')}</div>
-                  </div>
-                </button>
-              )}
+          <button
+            type="button"
+            className="sheet-row"
+            onClick={() => { onAddTransaction?.('fund'); setShowAddMenu(false); }}
+          >
+            <div className="sheet-row-ico" style={{ background: 'var(--positive-soft)' }}>
+              <ArrowUpRight size={17} style={{ color: 'var(--positive)' }} />
+            </div>
+            <div>
+              <div className="sheet-row-name">{tNav('addFunds')}</div>
+              <div className="sheet-row-sub">{tNav('addFundsDesc')}</div>
+            </div>
+          </button>
+          <button
+            type="button"
+            className="sheet-row"
+            onClick={() => { onAddTransaction?.('expense'); setShowAddMenu(false); }}
+          >
+            <div className="sheet-row-ico" style={{ background: 'var(--negative-soft)' }}>
+              <ArrowDownRight size={17} style={{ color: 'var(--negative)' }} />
+            </div>
+            <div>
+              <div className="sheet-row-name">{tNav('addExpense')}</div>
+              <div className="sheet-row-sub">{tNav('addExpenseDesc')}</div>
+            </div>
+          </button>
         </div>
       </MobileModal>
 
-      <nav className={hasEntryAction ? 'bnav' : 'bnav bnav-four'} aria-label={tNav('label')}>
+      <nav className={onAddTransaction ? 'bnav' : 'bnav bnav-four'} aria-label={tNav('label')}>
         <button data-page="home" type="button" className={`bnav-item ${activeTab === 'home' ? 'active' : ''}`} aria-current={activeTab === 'home' ? 'page' : undefined} onClick={() => onTabChange('home')}>
           {activeTab === 'home' && <span className="tab-marker" aria-hidden="true" />}
           <Home size={18} />
@@ -75,8 +62,8 @@ const BottomNavigation: React.FC<BottomNavigationProps> = ({
           <Receipt size={18} />
           <span>{tNav('history')}</span>
         </button>
-        {hasEntryAction && (
-          <button type="button" className="bnav-item fab" onClick={handleAddClick} aria-label={tNav('add')}>
+        {onAddTransaction && (
+          <button type="button" className="bnav-item fab" onClick={() => setShowAddMenu(true)} aria-label={tNav('add')}>
             <motion.span className="grid" animate={{ rotate: showAddMenu ? 45 : 0 }}><Plus size={20} /></motion.span>
           </button>
         )}
