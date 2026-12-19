@@ -199,7 +199,8 @@ test.describe('shared pocket lifecycle', () => {
       await phone.getByLabel('Actions for Provider groceries').click();
       await phone.getByRole('button', { name: 'Delete transaction' }).click();
       await expenseForm.getByRole('button', { name: 'Delete', exact: true }).click();
-      await expect(phone.getByText('Provider groceries', { exact: true })).toBeHidden();
+      await expect(expenseForm).toBeHidden();
+      await expect(phone.getByRole('region', { name: 'All Transactions' }).getByText('Provider groceries', { exact: true })).toBeHidden();
       await phone.locator('.bnav [data-page=home]').click();
       await expect(phone.locator('.balance-primary')).toContainText('3,600.50');
       await page.reload();
