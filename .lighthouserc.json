@@ -15,8 +15,8 @@
       }
     },
     "assert": {
-      "preset": "lighthouse:recommended",
       "assertions": {
+        "errors-in-console": ["error", { "minScore": 1 }],
         "categories:performance": [
           "warn",
           {

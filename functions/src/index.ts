@@ -1,12 +1,13 @@
-import * as admin from 'firebase-admin';
+import { initializeApp } from 'firebase-admin/app';
+import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
 import { logger } from 'firebase-functions';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { commitDeletesInBatches, FIRESTORE_BATCH_WRITE_LIMIT } from './cleanup';
 
-admin.initializeApp();
+initializeApp();
 
-const db = admin.firestore();
+const db = getFirestore();
 const CLEANUP_RETENTION_DAYS = 30;
 const MS_IN_DAY = 24 * 60 * 60 * 1000;
 const AUDIT_ACTIONS = new Set([
@@ -122,7 +123,7 @@ export const writeAuditLog = onCall(
       metadata,
       ip: request.rawRequest.ip ?? null,
       userAgent: request.rawRequest.get('user-agent') ?? null,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
 
     return { ok: true };
@@ -138,7 +139,7 @@ export const cleanupSoftDeletedData = onSchedule(
     timeoutSeconds: 540,
   },
   async () => {
-    const cutoff = admin.firestore.Timestamp.fromMillis(
+    const cutoff = Timestamp.fromMillis(
       Date.now() - CLEANUP_RETENTION_DAYS * MS_IN_DAY
     );
     const startedAtMs = Date.now();

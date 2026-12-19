@@ -3,8 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import MobileModal from '@/components/ui/MobileModal';
+import { Disclosure, TabMarker } from '@/components/ui/Motion';
 import LoadingSpinner from '@/components/LoadingSpinner';
 import { EXPENSE_CATEGORIES } from '@/types';
+import { APP_LIMITS } from '@/constants/config';
 
 interface TransactionFormData {
   type: 'fund' | 'expense';
@@ -20,17 +22,16 @@ interface AddTransactionModalProps {
   initialType: 'fund' | 'expense';
   onSubmit: (data: TransactionFormData) => Promise<void>;
   isSubmitting: boolean;
-  canAddFunds: boolean;
-  canAddExpenses: boolean;
 }
 
 const DESCRIPTION_MAX = 500;
 const createClientMutationId = () => crypto.randomUUID();
 
 const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
-  isOpen, onClose, initialType, onSubmit, isSubmitting, canAddFunds, canAddExpenses,
+  isOpen, onClose, initialType, onSubmit, isSubmitting,
 }) => {
   const tT = useTranslations('transactions');
+  const indicator = React.useId();
   const tC = useTranslations('common');
 
   const [formData, setFormData] = useState<TransactionFormData>({
@@ -58,33 +59,36 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
     <MobileModal
       isOpen={isOpen}
       onClose={onClose}
+      pending={isSubmitting}
       title={formData.type === 'fund' ? tT('addFunds') : tT('recordExpense')}
     >
       <form id="add-tx-form" onSubmit={handleSubmit}>
         <div className="modal-body">
-          {canAddFunds && canAddExpenses && (
-            <div className="tab-toggle" style={{ marginBottom: '1.25rem' }}>
-              <button
-                type="button"
-                className={`tt-btn ${formData.type === 'fund' ? 'active' : ''}`}
-                onClick={() => setFormData(prev => ({ ...prev, type: 'fund' }))}
-              >
-                {tT('addFunds')}
-              </button>
-              <button
-                type="button"
-                className={`tt-btn ${formData.type === 'expense' ? 'active' : ''}`}
-                onClick={() => setFormData(prev => ({ ...prev, type: 'expense' }))}
-              >
-                {tT('recordExpense')}
-              </button>
-            </div>
-          )}
+          <div className="tab-toggle" style={{ marginBottom: '1.25rem' }}>
+            <button
+              type="button"
+              className={`tt-btn ${formData.type === 'fund' ? 'active' : ''}`}
+              onClick={() => setFormData(prev => ({ ...prev, type: 'fund' }))}
+              aria-pressed={formData.type === 'fund'}
+            >
+              {formData.type === 'fund' && <TabMarker id={indicator} />}
+              {tT('addFunds')}
+            </button>
+            <button
+              type="button"
+              className={`tt-btn ${formData.type === 'expense' ? 'active' : ''}`}
+              onClick={() => setFormData(prev => ({ ...prev, type: 'expense' }))}
+              aria-pressed={formData.type === 'expense'}
+            >
+              {formData.type === 'expense' && <TabMarker id={indicator} />}
+              {tT('recordExpense')}
+            </button>
+          </div>
 
           <div className="field">
             <label htmlFor="tx-amount" className="field-label">{tT('csv.amount')}</label>
             <input
-              id="tx-amount" type="number" step="0.01" required
+              id="tx-amount" type="number" min="0.01" max={APP_LIMITS.maxTransactionAmount} step="0.01" inputMode="decimal" required
               value={formData.amount}
               onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
               placeholder="0.00"
@@ -106,7 +110,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
             </p>
           </div>
 
-          {formData.type === 'expense' && (
+          <Disclosure open={formData.type === 'expense'}>
             <div className="field">
               <label htmlFor="tx-cat" className="field-label">{tT('csv.category')}</label>
               <select
@@ -119,7 +123,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
                 {EXPENSE_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
               </select>
             </div>
-          )}
+          </Disclosure>
         </div>
 
         <div className="modal-footer">

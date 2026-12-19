@@ -8,7 +8,12 @@ export const goToLocale = async (page: Page, locale = 'en') => {
   await expect(page).toHaveURL(new RegExp(`/${locale}`));
 };
 
-export const openAuthSignup = async (page: Page) => {
-  await byTextButton(page, /get started|start/i).first().click();
-  await expect(page.getByRole('heading', { name: /sign up|auth\.signUp/i })).toBeVisible();
+export const register = async (page: Page, name: string, email: string) => {
+  const password = 'BudgetFixture!8734';
+  await page.getByLabel('Full Name').fill(name);
+  await page.getByLabel('Email', { exact: true }).fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByLabel('Confirm Password', { exact: true }).fill(password);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Sign Up', exact: true }).click();
 };

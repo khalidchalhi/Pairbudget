@@ -6,19 +6,27 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useAuthStore } from '@/store/authStore';
 import { signIn, signUp } from '@/services/authService';
 import { clearAuthCache } from '@/lib/utils';
-import { ChevronLeft, Eye, EyeOff, Globe, Lock, Mail, PairBudgetMark, User } from '@/components/icons';
+import { ArrowRight, Check, ChevronLeft, Eye, EyeOff, Globe, Lock, Mail, PairBudgetMark, User } from '@/components/icons';
+import { motion } from 'motion/react';
+import { IconSwap } from '@/components/ui/Motion';
 import LoadingSpinner from './LoadingSpinner';
 import WaitingOverlay from './ui/WaitingOverlay';
 import { logger } from '@/lib/logger';
 
-const PASSWORD_POLICY_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{12,}$/;
+const passwordRules = [
+  ['passwordLength', (value: string) => value.length >= 12],
+  ['passwordCase', (value: string) => /[a-z]/.test(value) && /[A-Z]/.test(value)],
+  ['passwordDigit', (value: string) => /\d/.test(value)],
+  ['passwordSymbol', (value: string) => /[^A-Za-z0-9]/.test(value)],
+] as const;
 
 interface AuthFormProps {
   mode: 'login' | 'signup';
   onToggleMode: () => void;
+  onBack?: () => void;
 }
 
-export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
+export default function AuthForm({ mode, onToggleMode, onBack }: AuthFormProps) {
   const locale = useLocale();
   const router = useRouter();
 
@@ -39,6 +47,7 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
 
   const { setUser, setUserProfile } = useAuthStore();
   const t = useTranslations('auth');
+  const tLanding = useTranslations('landing');
 
   useEffect(() => {
     setFormData(prev => ({ ...prev, preferredLanguage: locale }));
@@ -60,7 +69,8 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
       case 'auth/user-disabled': return { code: err.code, message: t('errors.userDisabled') };
       case 'auth/operation-not-allowed': return { code: err.code, message: t('errors.operationNotAllowed') };
       case 'auth/invalid-credential': return { code: err.code, message: t('errors.invalidCredential') };
-      default: return { code: err.code, message: err.message || t('errors.unexpected') };
+      case 'auth/network-request-failed': return { code: err.code, message: t('errors.network') };
+      default: return { code: err.code, message: t('errors.unexpected') };
     }
   };
 
@@ -70,7 +80,7 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
 
     if (mode === 'signup' && !agreeToTerms) { setError(t('errors.acceptTerms')); return; }
     if (mode === 'signup' && formData.password !== formData.confirmPassword) { setError(t('errors.passwordMismatch')); return; }
-    if (mode === 'signup' && !PASSWORD_POLICY_REGEX.test(formData.password)) { setError(t('errors.passwordPolicy')); return; }
+    if (mode === 'signup' && !passwordRules.every(([, test]) => test(formData.password))) { setError(t('errors.passwordPolicy')); return; }
     if (!formData.email.trim()) { setError(t('errors.emailRequired')); return; }
     if (!formData.password.trim()) { setError(t('errors.passwordRequired')); return; }
     if (mode === 'signup' && !formData.name.trim()) { setError(t('errors.nameRequired')); return; }
@@ -115,37 +125,34 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
     <div className="signin-split">
       {/* Left brand panel */}
       <div className="signin-left">
-        <button className="sl-back" onClick={() => router.push(`/${locale}`)}>
-          <ChevronLeft />
-          Back to home
+        <button type="button" className="sl-back" onClick={onBack ?? (() => router.push('/' + locale))}>
+          <ChevronLeft className="directional" />
+          {t('backHome')}
         </button>
         <div className="sl-content">
           <div className="sl-logo">
             <div className="sl-mark"><PairBudgetMark /></div>
             <span className="sl-brand">PairBudget</span>
           </div>
-          <h1 className="sl-headline">Your money.<br /><em>Together.</em></h1>
-          <p className="sl-tagline">Track shared expenses, manage budgets, and stay financially aligned — effortlessly.</p>
-          <div className="sl-metrics">
-            <div><div className="sm-v">2</div><div className="sm-l">Per pocket</div></div>
-            <div><div className="sm-v">∞</div><div className="sm-l">Transactions</div></div>
-            <div><div className="sm-v">Free</div><div className="sm-l">Forever</div></div>
-          </div>
+          <p className="sl-headline">{tLanding('headline')}</p>
         </div>
+        <PairBudgetMark className="signin-brandmark" size={320} />
       </div>
 
       {/* Right form panel */}
-      <div className="signin-right">
-        <div className="auth-box">
-          <h2 className="auth-title">
+      <main className="signin-right">
+        <motion.div key={mode} className="auth-box"
+          initial={{ opacity: 0, x: (mode === 'login' ? -12 : 12) * (locale === 'ar' ? -1 : 1) }}
+          animate={{ opacity: 1, x: 0 }}>
+          <h1 className="auth-title">
             {mode === 'login' ? t('signIn') : t('signUp')}
-          </h2>
+          </h1>
           <p className="auth-sub">
             {mode === 'login' ? t('description.login') : t('description.signup')}
           </p>
 
           {error && (
-            <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+            <div className="alert alert-error" role="alert" style={{ marginBottom: '1rem' }}>
               <div style={{ flex: 1 }}>
                 <p style={{ fontWeight: 600 }}>{error}</p>
                 {errorCode === 'auth/email-already-in-use' && (
@@ -172,22 +179,22 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
             {mode === 'signup' && (
               <>
                 <div className="field">
-                  <label className="field-label">{t('name')}</label>
+                  <label htmlFor="auth-name" className="field-label">{t('name')}</label>
                   <div className="input-wrap">
                     <User />
                     <input
-                      type="text" name="name" placeholder={t('name')} required
+                      type="text" id="auth-name" name="name" placeholder={t('name')} required
                       value={formData.name} onChange={handleInputChange}
                       className="input-base with-icon"
                     />
                   </div>
                 </div>
                 <div className="field">
-                  <label className="field-label">{t('languages.en')} / {t('languages.fr')} / {t('languages.ar')}</label>
+                  <label htmlFor="auth-language" className="field-label">{t('preferredLanguage')}</label>
                   <div className="input-wrap">
                     <Globe />
                     <select
-                      name="preferredLanguage" value={formData.preferredLanguage} onChange={handleInputChange}
+                      id="auth-language" name="preferredLanguage" value={formData.preferredLanguage} onChange={handleInputChange}
                       className="input-base with-icon"
                     >
                       <option value="en">{t('languages.en')}</option>
@@ -200,11 +207,11 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
             )}
 
             <div className="field">
-              <label className="field-label">{t('email')}</label>
+              <label htmlFor="auth-email" className="field-label">{t('email')}</label>
               <div className="input-wrap">
                 <Mail />
                 <input
-                  type="email" name="email" placeholder="you@example.com" required
+                  type="email" id="auth-email" name="email" placeholder="you@example.com" required
                   value={formData.email} onChange={handleInputChange}
                   className="input-base with-icon"
                 />
@@ -212,36 +219,55 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
             </div>
 
             <div className="field">
-              <label className="field-label">{t('password')}</label>
+              <label htmlFor="auth-password" className="field-label">{t('password')}</label>
               <div className="input-wrap">
                 <Lock />
                 <input
-                  type={showPassword ? 'text' : 'password'} name="password" placeholder="••••••••" required
+                  type={showPassword ? 'text' : 'password'} id="auth-password" name="password" placeholder="••••••••" required
                   value={formData.password} onChange={handleInputChange}
                   className="input-base with-icon"
-                  style={{ paddingRight: '2.5rem' }}
+                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                  aria-describedby={mode === 'signup' ? 'password-rules' : undefined}
+                  style={{ paddingInlineEnd: '3rem' }}
                 />
                 <button type="button" onClick={() => setShowPassword(!showPassword)}
-                  style={{ position: 'absolute', right: '.85rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-faint)', cursor: 'pointer', display: 'flex' }}>
-                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                  aria-label={t(showPassword ? 'hidePassword' : 'showPassword')} aria-controls="auth-password" className="password-visibility">
+                  <IconSwap state={showPassword}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</IconSwap>
                 </button>
               </div>
+              {mode === 'signup' && (
+                <ul className="password-rules" id="password-rules">
+                  {passwordRules.map(([key, test]) => {
+                    const met = test(formData.password);
+                    return (
+                      <li key={key} data-met={met}>
+                        <span aria-hidden="true">
+                          <motion.span initial={false} animate={{ opacity: met ? 1 : 0, scale: met ? 1 : .7 }}>
+                            <Check size={13} />
+                          </motion.span>
+                        </span>
+                        {t(key)}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </div>
 
             {mode === 'signup' && (
               <div className="field">
-                <label className="field-label">{t('confirmPassword')}</label>
+                <label htmlFor="auth-confirmPassword" className="field-label">{t('confirmPassword')}</label>
                 <div className="input-wrap">
                   <Lock />
                   <input
-                    type={showConfirmPassword ? 'text' : 'password'} name="confirmPassword" placeholder="••••••••" required
+                    type={showConfirmPassword ? 'text' : 'password'} id="auth-confirmPassword" name="confirmPassword" placeholder="••••••••" required
                     value={formData.confirmPassword} onChange={handleInputChange}
                     className="input-base with-icon"
-                    style={{ paddingRight: '2.5rem' }}
+                    autoComplete="new-password" style={{ paddingInlineEnd: '3rem' }}
                   />
                   <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    style={{ position: 'absolute', right: '.85rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-faint)', cursor: 'pointer', display: 'flex' }}>
-                    {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+                    aria-label={t(showConfirmPassword ? 'hidePassword' : 'showPassword')} aria-controls="auth-confirmPassword" className="password-visibility">
+                    <IconSwap state={showConfirmPassword}>{showConfirmPassword ? <EyeOff size={17} /> : <Eye size={17} />}</IconSwap>
                   </button>
                 </div>
               </div>
@@ -266,7 +292,7 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
               type="submit" disabled={isLoading || (mode === 'signup' && !agreeToTerms)}
               className="btn btn-primary btn-lg" style={{ width: '100%', marginTop: '.25rem' }}
             >
-              {isLoading ? <LoadingSpinner size="sm" /> : <>{mode === 'login' ? t('signIn') : t('signUp')} →</>}
+              {isLoading ? <LoadingSpinner size="sm" /> : <>{mode === 'login' ? t('signIn') : t('signUp')} <ArrowRight className='directional' size={18} /></>}
             </button>
           </form>
 
@@ -276,8 +302,8 @@ export default function AuthForm({ mode, onToggleMode }: AuthFormProps) {
               {mode === 'login' ? t('signUp') : t('signIn')}
             </button>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </main>
 
       <WaitingOverlay
         isVisible={isLoading}

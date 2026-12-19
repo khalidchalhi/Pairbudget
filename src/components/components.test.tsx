@@ -1,7 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { Wallet } from '@/components/icons';
 import StatCard from '@/components/ui/StatCard';
 import TransactionCard from '@/components/ui/TransactionCard';
 import AuthForm from '@/components/AuthForm';
@@ -38,8 +37,6 @@ describe('component unit tests', () => {
       <StatCard
         title="Balance"
         value="$100"
-        icon={Wallet}
-        iconColor="blue"
       />
     );
     expect(screen.getByText('Balance')).toBeInTheDocument();

@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import LocaleProvider from '@/components/LocaleProvider';
 import AuthProvider from '@/components/AuthProvider';
+import { AppMotion } from '@/components/ui/Motion';
 
 const locales = ['en', 'fr', 'ar'];
 
@@ -28,9 +29,11 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <LocaleProvider>
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+        <AppMotion>
+          <AuthProvider>
+            {children}
+          </AuthProvider>
+        </AppMotion>
       </LocaleProvider>
     </NextIntlClientProvider>
   );

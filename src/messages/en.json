@@ -5,6 +5,7 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "edit": "Edit",
+    "done": "Done",
     "back": "Back",
     "next": "Next",
     "previous": "Previous",
@@ -29,10 +30,20 @@
     "getStarted": "Get Started"
   },
   "auth": {
+    "profileUnavailable": "Your profile couldn’t load",
+    "retryProfile": "Try again",
+    "leaveSession": "Sign out",
+    "backHome": "Back to home",
     "signIn": "Sign In",
     "signUp": "Sign Up",
     "email": "Email",
     "password": "Password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "passwordLength": "12+ characters",
+    "passwordCase": "Upper and lowercase",
+    "passwordDigit": "Number",
+    "passwordSymbol": "Symbol",
     "confirmPassword": "Confirm Password",
     "name": "Full Name",
     "preferredLanguage": "Preferred Language",
@@ -66,6 +77,7 @@
       "cacheCleared": "Cache cleared. Please try signing in again."
     },
     "errors": {
+      "network": "Check your connection and try again.",
       "unexpected": "An unexpected error occurred. Please try again.",
       "emailInUse": "This email address is already registered. Please sign in instead or use a different email.",
       "weakPassword": "Password is too weak. Please choose a stronger password.",
@@ -90,9 +102,19 @@
     "ar": "العربية"
   },
   "landing": {
+    "headline": "One budget for the two of you",
+    "preview": {
+      "activity": "Recent activity",
+      "breakdown": "Breakdown",
+      "remaining": "Remaining",
+      "caption": "Example pocket",
+      "funding": "Monthly funding",
+      "groceries": "Groceries",
+      "bills": "Bills"
+    },
     "heroTitle": "Expense Tracking",
     "heroSubtitle": "Made for Two",
-    "heroDescription": "Perfect for couples, families, and partners. Track shared expenses, manage budgets together, and keep your financial goals in sync.",
+    "heroDescription": "One shared pocket for the bills, groceries, and everyday expenses you both pay for.",
     "startJourney": "Start Your Journey",
     "quickStats": {
       "peoplePerPocket": "People per Pocket",
@@ -100,19 +122,19 @@
       "realTimeSync": "Real-time Sync"
     },
     "features": {
-      "title": "Built for Partnership",
+      "title": "How PairBudget works",
       "description": "Every feature designed to make shared financial management effortless and transparent.",
       "twoPersonFocus": {
-        "title": "Two-Person Focus",
-        "description": "Designed specifically for couples, partners, and close collaborators. No complex group management, just simple two-person expense tracking."
+        "title": "Share a pocket",
+        "description": "Create a household pocket and invite the person who shares your expenses."
       },
       "realTimeSync": {
-        "title": "Real-time Sync",
-        "description": "Every transaction syncs instantly. Both partners always see the latest balance and expenses without any delays or conflicts."
+        "title": "See the same balance",
+        "description": "When either person records a transaction, the shared balance updates for both."
       },
       "securePrivate": {
-        "title": "Secure & Private",
-        "description": "Your financial data is encrypted and secure. Only you and your partner have access to your shared budget information."
+        "title": "Keep your budget private",
+        "description": "Only pocket members can open its balance and transaction history."
       }
     },
     "cta": {
@@ -129,6 +151,10 @@
     }
   },
   "dashboard": {
+    "pocketDetails": "Pocket details",
+    "overview": "Overview",
+    "inviteError": "Could not prepare this invite. Try again.",
+    "switchError": "Could not switch pockets. Try again.",
     "brand": "PairBudget",
     "welcome": "Welcome",
     "sharedPocket": "Shared Pocket",
@@ -212,9 +238,11 @@
       "pocketSelectionMoved": "Pocket selection has been moved to a dedicated page"
     },
     "invite": {
+      "copyFailed": "Select the link to copy it manually.",
       "body": "Share this link with your partner so they can join the pocket.",
       "linkLabel": "Invite Link",
       "copyLink": "Copy invite link",
+      "copied": "Link copied",
       "codeLabel": "Invite Code"
     },
     "pocket": {
@@ -223,6 +251,9 @@
     }
   },
   "transactions": {
+    "filters": "Filters",
+    "rowActions": "Actions for {description}",
+    "visibleTotals": "Totals for the results shown",
     "title": "All Transactions",
     "description": "Complete history of all transactions in",
     "searchPlaceholder": "Search transactions...",
@@ -231,12 +262,15 @@
     "allCategories": "All Categories",
     "fundsOnly": "Funds Only",
     "expensesOnly": "Expenses Only",
+    "compactTypes": { "all": "All", "fund": "Funds", "expense": "Expenses" },
     "transaction": "transaction",
     "transactions": "transactions",
     "noTransactionsFound": "No transactions found",
     "adjustFilters": "Try adjusting your filters to see more results.",
     "noTransactionsRecorded": "No transactions have been recorded yet.",
     "clearFilters": "Clear Filters",
+    "filtersCleared": "Filters cleared",
+    "undo": "Undo",
     "addFunds": "Add Funds",
     "recordExpense": "Record Expense",
     "addExpense": "Add Expense",
@@ -314,6 +348,8 @@
     "expenses": "Expenses"
   },
   "pocketSetup": {
+    "choosePocket": "Choose a pocket",
+    "chooseCount": "{count, plural, one {You have # pocket} other {You have # pockets}}. Choose one to open its budget.",
     "title": "Setup Your Pocket",
     "subtitle": "Create a new budget or join an existing one",
     "firstPocketSubtitle": "Create a new shared budget or join your partner's pocket.",
@@ -328,7 +364,7 @@
     "noPocketsDesc": "Create your first budget pocket or join an existing one to get started.",
     "deletePocket": "Delete Pocket",
     "deletePocketConfirm": "Are you sure you want to delete this pocket?",
-    "deletePocketWarning": "This action cannot be undone. All transactions and data in this pocket will be permanently deleted.",
+    "deletePocketWarning": "This deletes the pocket and all its transactions for everyone. You can’t undo this.",
     "deleteConfirmText": "Type 'DELETE' to confirm",
     "deleteSuccess": "Pocket deleted successfully",
     "deleteError": "Failed to delete pocket",
@@ -342,6 +378,7 @@
     "createPocket": "Create Pocket",
     "createError": "Failed to create pocket",
     "joinExisting": "Join Existing",
+    "joinShort": "Join",
     "joinPocket": "Join Pocket",
     "joinError": "Unable to join pocket right now.",
     "inviteCode": "Invite Code",
@@ -356,17 +393,20 @@
     "memberCount": "{count, plural, one {# member} other {# members}}",
     "openDashboard": "Open Dashboard",
     "status": {
+      "current": "Current pocket",
+      "currentShort": "Current",
       "active": "Active",
       "overdrawn": "Overdrawn"
     },
     "roles": {
+      "shared": "Either of you can add funds, record expenses, edit or delete any transaction, and delete the shared pocket.",
       "provider": {
         "name": "Provider",
-        "desc": "Fund the pocket and manage the budget"
+        "desc": "I usually put money into the pocket."
       },
       "spender": {
         "name": "Spender",
-        "desc": "Log purchases and record expenses"
+        "desc": "I usually handle day-to-day spending."
       }
     }
   },
@@ -410,6 +450,9 @@
     }
   },
   "profile": {
+    "deletePassword": "Current password",
+    "deletePasswordError": "That password did not match. Try again.",
+    "signOutError": "Could not sign out. Try again.",
     "title": "Profile",
     "displayName": "Display Name",
     "namePlaceholder": "Your full name",

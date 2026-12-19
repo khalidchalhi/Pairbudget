@@ -6,12 +6,16 @@ import { APP_LIMITS } from '@/constants/config';
 import { Transaction, User } from '@/types';
 
 const csvEscape = (value: unknown): string => {
-  const raw = String(value ?? '');
-  if (raw.includes(',') || raw.includes('"') || raw.includes('\n')) {
+  const text = String(value ?? '');
+  const raw = typeof value === 'string' && /^\s*[=+@-]/.test(text) ? "'" + text : text;
+  if (/[,"\r\n]/.test(raw)) {
     return `"${raw.replace(/"/g, '""')}"`;
   }
   return raw;
 };
+
+export const serializeCsv = (rows: unknown[][]): string =>
+  rows.map(row => row.map(csvEscape).join(',')).join('\n');
 
 const transactionsToCsv = (transactions: Transaction[]): string => {
   const header = ['id', 'pocketId', 'userId', 'type', 'category', 'description', 'amount', 'date', 'createdAt', 'updatedAt'];

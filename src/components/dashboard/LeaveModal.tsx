@@ -18,7 +18,7 @@ const LeaveModal: React.FC<LeaveModalProps> = ({ isOpen, onClose, onConfirm, isL
   const tC = useTranslations('common');
 
   return (
-    <MobileModal isOpen={isOpen} onClose={onClose} title={tDashboard('pocketManagement.leavePocket')}>
+    <MobileModal isOpen={isOpen} onClose={onClose} pending={isLeaving} title={tDashboard('pocketManagement.leavePocket')}>
       <div className="modal-body">
         <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
           <div style={{ width: 56, height: 56, borderRadius: 14, background: 'var(--red-soft)', border: '1px solid var(--red-border)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: '.85rem' }}>

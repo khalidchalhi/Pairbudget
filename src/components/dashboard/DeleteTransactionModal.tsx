@@ -22,7 +22,7 @@ const DeleteTransactionModal: React.FC<DeleteTransactionModalProps> = ({
   const tC = useTranslations('common');
 
   return (
-    <MobileModal isOpen={isOpen} onClose={onClose} title={tT('deleteTitle')}>
+    <MobileModal isOpen={isOpen} onClose={onClose} pending={isDeleting} title={tT('deleteTitle')}>
       <div className="modal-body">
         <p style={{ color: 'var(--text-mid)', marginBottom: '.85rem' }}>{tT('deleteConfirm')}</p>
         {transaction && (

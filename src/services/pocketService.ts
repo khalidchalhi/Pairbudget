@@ -1,5 +1,7 @@
 import {
+  arrayUnion,
   collection,
+  deleteDoc,
   doc,
   DocumentData,
   DocumentSnapshot,
@@ -14,6 +16,7 @@ import {
   QueryDocumentSnapshot,
   QuerySnapshot,
   runTransaction,
+  setDoc,
   startAfter,
   updateDoc,
   where,
@@ -26,6 +29,7 @@ import { generateSecureRandomString } from '@/lib/secureRandom';
 import { enforceRateLimit } from '@/lib/rateLimiter';
 import { logger } from '@/lib/logger';
 import { writeAuditLog } from '@/lib/audit';
+import { isActivePocketMember } from '@/lib/pocketPermissions';
 
 type SubscriptionEntry = {
   cleanup: () => void;
@@ -188,6 +192,10 @@ const createSubscription = <T>({
           // Wrap entire body — Firebase does not .catch() async error callbacks,
           // so any throw here becomes an unhandled rejection with undefined reason.
           try {
+            if ((error as { code?: string }).code === 'permission-denied') {
+              onDegraded?.(error);
+              return;
+            }
             logger.error(`${type} subscription error`, { error, context: { pocketId } });
             consecutiveErrors++;
             subscriptionErrorCount++;
@@ -485,79 +493,42 @@ export const createPocket = async (
  */
 export const joinPocket = async (inviteCode: string, userUid: string, role: UserRole) => {
   try {
+    inviteCode = inviteCode.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(inviteCode)) throw new Error('Invalid invite code');
     enforceRateLimit({
       key: `join-pocket:${userUid}`,
       windowMs: RATE_LIMITS.joinPocket.windowMs,
       maxRequests: RATE_LIMITS.joinPocket.maxRequests,
     });
 
-    const joinedPocket = await runTransaction(db, async (firestoreTransaction) => {
-      const inviteCodeRef = doc(db, 'inviteCodes', inviteCode);
-      const inviteCodeSnap = await firestoreTransaction.get(inviteCodeRef);
-
-      if (!inviteCodeSnap.exists()) {
-        throw new Error('Invalid invite code');
-      }
-
-      const inviteData = inviteCodeSnap.data();
-      const pocketId = typeof inviteData.pocketId === 'string' ? inviteData.pocketId : '';
-      if (!pocketId) {
-        throw new Error('Invalid invite code');
-      }
-
-      const pocketRef = doc(db, 'pockets', pocketId);
-      const pocketSnap = await firestoreTransaction.get(pocketRef);
-      const pocketData = parsePocketDocument(pocketSnap, pocketId);
-
-      if (!pocketData) {
-        throw new Error('Pocket not found');
-      }
-
-      if (pocketData.deleted) {
-        throw new Error('Pocket not available');
-      }
-
-      if (pocketData.participants.includes(userUid)) {
-        return pocketData;
-      }
-
-      if (pocketData.participants.length >= APP_LIMITS.maxPocketParticipants) {
-        throw new Error('This pocket is already full');
-      }
-
-      const updatedParticipants = [...pocketData.participants, userUid];
-      const updatedRoles = {
-        ...pocketData.roles,
-        [userUid]: role,
-      };
-
-      firestoreTransaction.update(pocketRef, {
-        participants: updatedParticipants,
-        [`roles.${userUid}`]: role,
-      });
+    const pocketId = await runTransaction(db, async (firestoreTransaction) => {
+      const invite = await firestoreTransaction.get(doc(db, 'inviteCodes', inviteCode));
+      const id = invite.data()?.pocketId;
+      if (typeof id !== 'string' || !id) throw new Error('Invalid invite code');
 
       const userRef = doc(db, 'users', userUid);
-      const userSnap = await firestoreTransaction.get(userRef);
-      const userData = userSnap.exists() ? userSnap.data() : {};
-      const currentPocketIds = Array.isArray(userData.pocketIds)
-        ? userData.pocketIds.filter((id): id is string => typeof id === 'string')
-        : [];
-      const nextPocketIds = currentPocketIds.includes(pocketId)
-        ? currentPocketIds
-        : [...currentPocketIds, pocketId];
+      const userSnapshot = await firestoreTransaction.get(userRef);
+      const pocketIds = userSnapshot.data()?.pocketIds;
+      if (Array.isArray(pocketIds) && pocketIds.includes(id)) {
+        firestoreTransaction.set(userRef, { currentPocketId: id }, { merge: true });
+        return id;
+      }
 
+      // The pocket stays private until Firestore validates the invite and adds the member.
+      firestoreTransaction.update(doc(db, 'pockets', id), {
+        participants: arrayUnion(userUid),
+        ['roles.' + userUid]: role,
+      });
       firestoreTransaction.set(userRef, {
-        pocketIds: nextPocketIds,
-        currentPocketId: pocketId,
+        pocketIds: arrayUnion(id),
+        currentPocketId: id,
+        pocketJoinCode: inviteCode,
       }, { merge: true });
-
-      return {
-        ...pocketData,
-        participants: updatedParticipants,
-        roles: updatedRoles,
-      };
+      return id;
     });
 
+    const joinedPocket = await getPocket(pocketId);
+    if (!joinedPocket) throw new Error('Pocket not available');
     await writeAuditLog({
       actorUid: userUid,
       action: 'pocket.role.assigned',
@@ -568,6 +539,9 @@ export const joinPocket = async (inviteCode: string, userUid: string, role: User
 
     return joinedPocket;
   } catch (error) {
+    if ((error as { code?: string })?.code === 'permission-denied') {
+      throw new Error('Pocket not available');
+    }
     return sanitizePocketServiceError(
       error,
       [
@@ -582,6 +556,28 @@ export const joinPocket = async (inviteCode: string, userUid: string, role: User
       'Error joining pocket',
       { inviteCode, userUid, role }
     );
+  }
+};
+
+/** Registers a code already printed on a pocket created before the invite registry. */
+export const ensurePocketInvite = async (pocket: Pocket, userUid: string) => {
+  if (!pocket.inviteCode || !/^[A-Z0-9]{6}$/.test(pocket.inviteCode)) {
+    throw new Error('This pocket has no valid invite code');
+  }
+  const inviteRef = doc(db, 'inviteCodes', pocket.inviteCode);
+  const invite = await getDoc(inviteRef);
+  if (invite.exists() && invite.data().pocketId === pocket.id) return;
+  if (invite.exists()) throw new Error('Invite code already belongs to another pocket');
+  try {
+    await setDoc(inviteRef, {
+      code: pocket.inviteCode,
+      pocketId: pocket.id,
+      createdBy: userUid,
+      createdAt: new Date(),
+    });
+  } catch (error) {
+    const existing = await getDoc(inviteRef);
+    if (!existing.exists() || existing.data().pocketId !== pocket.id) throw error;
   }
 };
 
@@ -632,7 +628,7 @@ export const addTransaction = async (
 
     const normalizedAmount = Number(amount);
 
-    if (!Number.isFinite(normalizedAmount) || normalizedAmount <= 0 || normalizedAmount > APP_LIMITS.maxTransactionAmount) {
+    if (!Number.isFinite(normalizedAmount) || normalizedAmount < 0.01 || normalizedAmount > APP_LIMITS.maxTransactionAmount) {
       throw new Error('Invalid transaction amount');
     }
 
@@ -646,7 +642,6 @@ export const addTransaction = async (
 
     const transactionAmount = Math.round(normalizedAmount * 100) / 100;
     const balanceChange = type === 'fund' ? transactionAmount : -transactionAmount;
-    const totalField = type === 'fund' ? 'totalFunded' : 'totalSpent';
     const mutationKey = buildTransactionMutationKey(pocketId, userId, clientMutationId);
 
     const createdTransaction = await runTransaction(db, async (firestoreTransaction) => {
@@ -696,14 +691,16 @@ export const addTransaction = async (
         throw new Error('Pocket not available');
       }
 
-      if (!pocketData.participants || !pocketData.participants.includes(userId)) {
+      if (!isActivePocketMember(pocketData, userId)) {
         throw new Error('You are not authorized to add transactions to this pocket');
       }
 
       firestoreTransaction.set(transactionDocRef, transactionPayload);
       firestoreTransaction.update(pocketRef, {
+        lastLedgerTransactionId: mutationKey,
         balance: increment(balanceChange),
-        [totalField]: increment(transactionAmount),
+        totalFunded: increment(type === 'fund' ? transactionAmount : 0),
+        totalSpent: increment(type === 'expense' ? transactionAmount : 0),
       });
 
       return { ...transactionPayload, id: transactionDocRef.id };
@@ -737,19 +734,8 @@ export interface UpdateTransactionInput {
   amount: number;
 }
 
-const getTransactionContribution = (type: 'fund' | 'expense', amount: number) =>
-  type === 'fund' ? amount : -amount;
-
-const validateTransactionPermission = (
-  pocket: Pocket,
-  actorUid: string,
-  transactionOwnerUid: string
-) => {
-  const isParticipant = pocket.participants.includes(actorUid);
-  const actorRole = pocket.roles[actorUid];
-  const canManage = actorUid === transactionOwnerUid || actorRole === 'provider';
-
-  if (!isParticipant || !canManage) {
+const validateTransactionPermission = (pocket: Pocket, actorUid: string) => {
+  if (!isActivePocketMember(pocket, actorUid)) {
     throw new Error('You are not authorized to modify this transaction');
   }
 };
@@ -764,7 +750,7 @@ export const updateTransaction = async (
 ): Promise<void> => {
   try {
     const normalizedAmount = Number(updates.amount);
-    if (!Number.isFinite(normalizedAmount) || normalizedAmount <= 0 || normalizedAmount > APP_LIMITS.maxTransactionAmount) {
+    if (!Number.isFinite(normalizedAmount) || normalizedAmount < 0.01 || normalizedAmount > APP_LIMITS.maxTransactionAmount) {
       throw new Error('Invalid transaction amount');
     }
     if (updates.type !== 'fund' && updates.type !== 'expense') {
@@ -784,7 +770,6 @@ export const updateTransaction = async (
       }
 
       const pocketId = String(transactionData.pocketId ?? '');
-      const transactionOwnerUid = String(transactionData.userId ?? '');
       const previousType: 'fund' | 'expense' = transactionData.type === 'fund' ? 'fund' : 'expense';
       const previousAmount = Number(transactionData.amount ?? 0);
 
@@ -799,12 +784,11 @@ export const updateTransaction = async (
         throw new Error('Pocket not available');
       }
 
-      validateTransactionPermission(pocket, actorUid, transactionOwnerUid);
+      validateTransactionPermission(pocket, actorUid);
 
       const nextAmount = Math.round(normalizedAmount * 100) / 100;
-      const previousContribution = getTransactionContribution(previousType, previousAmount);
-      const nextContribution = getTransactionContribution(updates.type, nextAmount);
-      const balanceDelta = nextContribution - previousContribution;
+      const fundedDelta = (updates.type === 'fund' ? nextAmount : 0) - (previousType === 'fund' ? previousAmount : 0);
+      const spentDelta = (updates.type === 'expense' ? nextAmount : 0) - (previousType === 'expense' ? previousAmount : 0);
 
       firestoreTransaction.update(transactionRef, {
         type: updates.type,
@@ -814,19 +798,12 @@ export const updateTransaction = async (
         updatedAt: new Date(),
       });
 
-      if (previousType === updates.type) {
-        const field = updates.type === 'fund' ? 'totalFunded' : 'totalSpent';
+      if (fundedDelta !== 0 || spentDelta !== 0) {
         firestoreTransaction.update(pocketRef, {
-          balance: increment(balanceDelta),
-          [field]: increment(nextAmount - previousAmount),
-        });
-      } else {
-        const previousField = previousType === 'fund' ? 'totalFunded' : 'totalSpent';
-        const nextField = updates.type === 'fund' ? 'totalFunded' : 'totalSpent';
-        firestoreTransaction.update(pocketRef, {
-          balance: increment(balanceDelta),
-          [previousField]: increment(-previousAmount),
-          [nextField]: increment(nextAmount),
+          lastLedgerTransactionId: transactionId,
+          balance: increment(fundedDelta - spentDelta),
+          totalFunded: increment(fundedDelta),
+          totalSpent: increment(spentDelta),
         });
       }
     });
@@ -869,7 +846,6 @@ export const deleteTransaction = async (
       }
 
       const pocketId = String(transactionData.pocketId ?? '');
-      const transactionOwnerUid = String(transactionData.userId ?? '');
       const transactionType: 'fund' | 'expense' = transactionData.type === 'fund' ? 'fund' : 'expense';
       const transactionAmount = Number(transactionData.amount ?? 0);
 
@@ -884,10 +860,7 @@ export const deleteTransaction = async (
         throw new Error('Pocket not available');
       }
 
-      validateTransactionPermission(pocket, actorUid, transactionOwnerUid);
-
-      const contribution = getTransactionContribution(transactionType, transactionAmount);
-      const totalField = transactionType === 'fund' ? 'totalFunded' : 'totalSpent';
+      validateTransactionPermission(pocket, actorUid);
 
       firestoreTransaction.update(transactionRef, {
         deleted: true,
@@ -895,8 +868,10 @@ export const deleteTransaction = async (
         deletedBy: actorUid,
       });
       firestoreTransaction.update(pocketRef, {
-        balance: increment(-contribution),
-        [totalField]: increment(-transactionAmount),
+        lastLedgerTransactionId: transactionId,
+        balance: increment(transactionType === 'fund' ? -transactionAmount : transactionAmount),
+        totalFunded: increment(transactionType === 'fund' ? -transactionAmount : 0),
+        totalSpent: increment(transactionType === 'expense' ? -transactionAmount : 0),
       });
     });
   } catch (error) {
@@ -912,6 +887,33 @@ export const deleteTransaction = async (
       'Error deleting transaction',
       { transactionId, actorUid }
     );
+  }
+};
+
+/** Removes an owner's record on account deletion, preserving any active pocket's totals. */
+export const eraseOwnedTransaction = async (transactionId: string, userUid: string) => {
+  const reference = doc(db, 'transactions', transactionId);
+  try {
+    await runTransaction(db, async (transaction) => {
+      const entry = (await transaction.get(reference)).data();
+      if (!entry) return;
+      if (entry.userId !== userUid) throw new Error('Transaction is owned by a different user');
+
+      transaction.delete(reference);
+      if (entry.deleted === true || !entry.amount) return;
+      const fundedDelta = entry.type === 'fund' ? -Number(entry.amount) : 0;
+      const spentDelta = entry.type === 'fund' ? 0 : -Number(entry.amount);
+      transaction.update(doc(db, 'pockets', entry.pocketId), {
+        lastLedgerTransactionId: transactionId,
+        balance: increment(fundedDelta - spentDelta),
+        totalFunded: increment(fundedDelta),
+        totalSpent: increment(spentDelta),
+      });
+    });
+  } catch (error) {
+    if (!['permission-denied', 'not-found'].includes((error as { code?: string }).code ?? '')) throw error;
+    // Rules permit this fallback only for already-removed ledger entries or archived pockets.
+    await deleteDoc(reference);
   }
 };
 
@@ -1063,43 +1065,28 @@ export const subscribeToTransactions = (
  */
 export const leavePocket = async (pocketId: string, userUid: string): Promise<void> => {
   try {
-    const pocketRef = doc(db, 'pockets', pocketId);
-    const pocketDoc = await getDoc(pocketRef);
-    
-    if (!pocketDoc.exists()) {
-      return;
-    }
-    
-    const pocketData = parsePocketDocument(pocketDoc, pocketId);
-    if (!pocketData) {
-      return;
-    }
-    
-    // More robust membership check - allow leaving even if not in participants list
-    // This handles cases where the user might be in an inconsistent state
-    const isParticipant = pocketData.participants && pocketData.participants.includes(userUid);
-    const hasRole = pocketData.roles && pocketData.roles[userUid];
-    
-    if (!isParticipant && !hasRole) {
-      logger.warn('User appears not to be a member, proceeding with cleanup anyway', { context: { pocketId, userUid } });
-      // Don't throw error - just proceed with cleanup in case of stale data
-    }
-    
-    // Remove user from participants (if present)
-    const updatedParticipants = pocketData.participants 
-      ? pocketData.participants.filter(id => id !== userUid)
-      : [];
-    
-    // Remove user's role (if present)
-    const updatedRoles = { ...pocketData.roles };
-    if (updatedRoles[userUid]) {
-      delete updatedRoles[userUid];
-    }
-    
-    // Update the pocket document
-    await updateDoc(pocketRef, {
-      participants: updatedParticipants,
-      roles: updatedRoles,
+    await runTransaction(db, async (transaction) => {
+      const pocketRef = doc(db, 'pockets', pocketId);
+      const pocket = parsePocketDocument(await transaction.get(pocketRef), pocketId);
+      if (!pocket || !pocket.participants.includes(userUid)) return;
+
+      const participants = pocket.participants.filter((id) => id !== userUid);
+      const roles = Object.fromEntries(participants.map((id) => [id, 'provider']));
+      const userRef = doc(db, 'users', userUid);
+      const profile = (await transaction.get(userRef)).data();
+      const pocketIds = (Array.isArray(profile?.pocketIds) ? profile.pocketIds : [])
+        .filter((id: unknown) => id !== pocketId);
+      transaction.update(pocketRef, pocket.deleted
+        ? { participants, roles }
+        : {
+            participants,
+            roles,
+            ...(participants.length === 0 && { deleted: true, deletedAt: new Date(), deletedBy: userUid }),
+          });
+      transaction.set(userRef, {
+        pocketIds,
+        currentPocketId: profile?.currentPocketId === pocketId ? pocketIds[0] ?? null : profile?.currentPocketId ?? null,
+      }, { merge: true });
     });
     await writeAuditLog({
       actorUid: userUid,
@@ -1126,35 +1113,22 @@ export const leavePocket = async (pocketId: string, userUid: string): Promise<vo
  */
 export const deletePocket = async (pocketId: string, userUid: string): Promise<void> => {
   try {
-    const pocketRef = doc(db, 'pockets', pocketId);
-    const pocketDoc = await getDoc(pocketRef);
-    
-    if (!pocketDoc.exists()) {
-      return;
-    }
-    
-    const pocketData = parsePocketDocument(pocketDoc, pocketId);
-    if (!pocketData) {
-      return;
-    }
+    await runTransaction(db, async (transaction) => {
+      const pocketRef = doc(db, 'pockets', pocketId);
+      const pocket = parsePocketDocument(await transaction.get(pocketRef), pocketId);
+      if (!pocket || pocket.deleted) return;
+      if (!isActivePocketMember(pocket, userUid)) {
+        throw new Error('Only pocket members can delete this pocket');
+      }
 
-    if (pocketData.deleted) {
-      return;
-    }
-    
-    // Check if user is a participant
-    const isParticipant = pocketData.participants && pocketData.participants.includes(userUid);
-    const userRole = pocketData.roles && pocketData.roles[userUid];
-    
-    if (!isParticipant || userRole !== 'provider') {
-      throw new Error('Only the provider can delete this pocket');
-    }
-    
-    // Mark the pocket as deleted (soft delete for safety)
-    await updateDoc(pocketRef, {
-      deleted: true,
-      deletedAt: new Date(),
-      deletedBy: userUid
+      const userRef = doc(db, 'users', userUid);
+      const profile = (await transaction.get(userRef)).data();
+      const pocketIds = (Array.isArray(profile?.pocketIds) ? profile.pocketIds : []).filter((id: unknown) => id !== pocketId);
+      transaction.update(pocketRef, { deleted: true, deletedAt: new Date(), deletedBy: userUid });
+      transaction.set(userRef, {
+        pocketIds,
+        currentPocketId: profile?.currentPocketId === pocketId ? pocketIds[0] ?? null : profile?.currentPocketId ?? null,
+      }, { merge: true });
     });
     await writeAuditLog({
       actorUid: userUid,
@@ -1167,7 +1141,7 @@ export const deletePocket = async (pocketId: string, userUid: string): Promise<v
   } catch (error) {
     return sanitizePocketServiceError(
       error,
-      ['Pocket not found', 'Only the provider can delete this pocket'],
+      ['Pocket not found', 'Only pocket members can delete this pocket'],
       'Unable to delete this pocket right now. Please try again later.',
       'Error deleting pocket',
       { pocketId, userUid }

@@ -29,6 +29,7 @@ import {
   LogoutCurve,
   Message,
   Monitor,
+  More,
   Profile,
   Profile2User,
   ReceiptText,
@@ -110,6 +111,7 @@ export const LockIcon = createIcon(Lock, 'Lock');
 export const LogOut = createIcon(LogoutCurve, 'LogOut');
 export const Mail = createIcon(Message, 'Mail');
 export const MonitorIcon = createIcon(Monitor, 'Monitor');
+export const MoreHorizontal = createIcon(More, 'MoreHorizontal');
 export const Pencil = createIcon(Edit2, 'Pencil');
 export const Plus = createIcon(Add, 'Plus');
 export const Receipt = createIcon(ReceiptText, 'Receipt');
@@ -144,5 +146,9 @@ export {
 
 export const DollarSign = createIcon(DollarCircle, 'DollarSign');
 export const Import = createIcon(ImportSquare, 'Import');
-export const PairBudgetMark = createIcon(Layer, 'PairBudgetMark');
+export const PairBudgetMark = ({ size = 24, color = 'currentColor', className, style }: IconProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={color} className={className} style={style} aria-hidden="true">
+    <path d="M2 4h9l4 4-5 5H2zM22 20h-9l-4-4 5-5h8z" />
+  </svg>
+);
 export const PocketCardIcon = createIcon(Card, 'PocketCardIcon');
