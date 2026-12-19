@@ -110,8 +110,7 @@ Shape:
 Ownership:
 
 - Pocket participants can read.
-- Providers can edit/delete any pocket transaction.
-- Spenders can edit/delete their own transactions.
+- Both active members can edit or delete any transaction in the pocket.
 
 Primary queries:
 

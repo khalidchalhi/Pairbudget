@@ -46,9 +46,10 @@ Initial global coverage thresholds are set slightly below the current measured b
 - Add expense as spender.
 - Edit own transaction.
 - Provider edits spender transaction.
-- Spender cannot edit provider transaction.
+- Spender edits provider transaction. Check that the original author is still shown.
 - Delete own transaction.
 - Provider deletes spender transaction.
+- Spender deletes provider transaction. Check the balance from both accounts.
 - Transaction date order remains stable after edit.
 
 ## Export And Privacy

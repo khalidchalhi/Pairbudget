@@ -21,7 +21,7 @@ service cloud.firestore {
         && (request.auth.uid in getPocket(pocketId).data.participants);
     }
 
-    function canManageTransaction(pocketId, ownerUid) {
+    function canPurgeTransaction(pocketId, ownerUid) {
       return isPocketParticipant(pocketId)
         && (
           request.auth.uid == ownerUid
@@ -257,13 +257,11 @@ service cloud.firestore {
         && isValidTransactionCreate(transactionId)
         && hasLedgerUpdate(request.resource.data.pocketId, transactionId);
       
-      // Option A transaction management:
-      // providers can edit/delete every transaction in their pocket;
-      // spenders can edit/delete only their own transactions.
+      // Either active member may edit or soft-delete an entry in this pocket.
       allow update: if isSignedIn()
         && ('userId' in resource.data)
         && ('pocketId' in resource.data)
-        && canManageTransaction(resource.data.pocketId, resource.data.userId)
+        && isActivePocketMember(getPocket(resource.data.pocketId).data)
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.pocketId == resource.data.pocketId
         && request.resource.data.get('createdAt', null) == resource.data.get('createdAt', null)
@@ -293,7 +291,7 @@ service cloud.firestore {
         && (resource.data.userId == request.auth.uid
             && (resource.data.get('deleted', false) || isArchivedOrMissing(resource.data.pocketId)
               || hasLedgerUpdate(resource.data.pocketId, transactionId))
-          || canManageTransaction(resource.data.pocketId, resource.data.userId)
+          || canPurgeTransaction(resource.data.pocketId, resource.data.userId)
             && hasLedgerUpdate(resource.data.pocketId, transactionId));
     }
 

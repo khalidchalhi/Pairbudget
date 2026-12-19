@@ -79,8 +79,8 @@ const createTransactionHarness = ({
   };
 
   const roles = {
+    [ownerUid]: actorRole === 'provider' ? 'spender' : 'provider',
     [actorUid]: actorRole,
-    [ownerUid]: 'spender',
   };
 
   firestoreTransaction.get
@@ -322,15 +322,15 @@ describe('pocketService', () => {
     expect(firestoreTransaction.update).not.toHaveBeenCalled();
   });
 
-  it('allows a provider to update another user transaction without changing immutable dates', async () => {
+  it.each(['provider', 'spender'] as const)('lets a %s edit a partner entry and preserves its attribution and dates', async actorRole => {
     const firestoreTransaction = createTransactionHarness({
-      actorUid: 'provider-1',
-      ownerUid: 'spender-1',
-      actorRole: 'provider',
+      actorUid: 'member',
+      ownerUid: 'partner',
+      actorRole,
     });
     const { updateTransaction } = await import('@/services/pocketService');
 
-    await updateTransaction('tx-1', 'provider-1', {
+    await updateTransaction('tx-1', 'member', {
       type: 'expense',
       category: 'Groceries',
       description: 'Updated milk',
@@ -345,6 +345,7 @@ describe('pocketService', () => {
       amount: 12,
     });
     expect(transactionUpdate.updatedAt).toBeInstanceOf(Date);
+    expect(transactionUpdate).not.toHaveProperty('userId');
     expect(transactionUpdate).not.toHaveProperty('date');
     expect(transactionUpdate).not.toHaveProperty('createdAt');
   });
@@ -367,7 +368,7 @@ describe('pocketService', () => {
     expect(firestoreTransaction.update).toHaveBeenCalled();
   });
 
-  it('prevents a spender from updating another user transaction', async () => {
+  it('prevents a nonmember from updating a pocket transaction', async () => {
     const firestoreTransaction = createTransactionHarness({
       actorUid: 'spender-2',
       ownerUid: 'spender-1',
@@ -375,7 +376,7 @@ describe('pocketService', () => {
     });
     const { updateTransaction } = await import('@/services/pocketService');
 
-    await expect(updateTransaction('tx-1', 'spender-2', {
+    await expect(updateTransaction('tx-1', 'nonmember', {
       type: 'expense',
       category: 'Groceries',
       description: 'Unauthorized update',
@@ -385,20 +386,20 @@ describe('pocketService', () => {
     expect(firestoreTransaction.update).not.toHaveBeenCalled();
   });
 
-  it('allows a provider to delete another user transaction', async () => {
+  it.each(['provider', 'spender'] as const)('lets a %s delete a partner entry and records who deleted it', async actorRole => {
     const firestoreTransaction = createTransactionHarness({
-      actorUid: 'provider-1',
-      ownerUid: 'spender-1',
-      actorRole: 'provider',
+      actorUid: 'member',
+      ownerUid: 'partner',
+      actorRole,
     });
     const { deleteTransaction } = await import('@/services/pocketService');
 
-    await deleteTransaction('tx-1', 'provider-1');
+    await deleteTransaction('tx-1', 'member');
 
     const transactionUpdate = firestoreTransaction.update.mock.calls[0][1];
     expect(transactionUpdate).toMatchObject({
       deleted: true,
-      deletedBy: 'provider-1',
+      deletedBy: 'member',
     });
     expect(transactionUpdate.deletedAt).toBeInstanceOf(Date);
   });

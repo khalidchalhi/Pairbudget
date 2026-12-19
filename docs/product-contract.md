@@ -6,8 +6,7 @@ PairBudget is a shared budgeting app for two people who manage money together th
 
 ## Primary Users
 
-- A provider can edit or delete any transaction in their pocket.
-- A spender can edit or delete their own transactions.
+- Either active member can edit or delete any transaction in the shared pocket.
 
 ## Pocket Model
 
@@ -40,14 +39,7 @@ When the last member leaves, the pocket is marked deleted and its transactions a
 
 ## Transaction Permissions
 
-PairBudget uses Option A:
-
-- Providers can edit and delete every transaction in the pocket.
-- Spenders can edit and delete only transactions they created.
-
-Both roles can add funds.
-
-Both roles can record expenses.
+Providers and spenders can both add funds, record expenses, and edit or delete either member’s entries. Edits preserve the original author. Deleting an entry records which member deleted it and reverses its contribution to the balance.
 
 ## Transaction Timestamps
 
@@ -103,4 +95,3 @@ Account deletion may retain audit logs for security and operational investigatio
 - Add a first-class full pocket export for participants.
 - Move provider reassignment on leave into a dedicated audited service path outside account deletion.
 - Add explicit UI for transaction business dates if users need manual backdating.
-- Add automated Firestore rules tests for Option A permissions.

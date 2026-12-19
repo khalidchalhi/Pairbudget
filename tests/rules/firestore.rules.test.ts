@@ -186,6 +186,7 @@ describe('firestore.rules', () => {
     await assertFails(updateDoc(other, deletion(partner)));
     await assertFails(addEntry(partner, 'fund'));
     await assertFails(addEntry(uid, 'expense'));
+    await assertFails(updateDoc(doc(authedDb(partner), 'transactions', TX_A), { description: 'Late edit' }));
   });
 
   it('rejects outsiders even when they have a stale role or the pocket ID', async () => {
@@ -195,30 +196,32 @@ describe('firestore.rules', () => {
     await assertFails(updateDoc(doc(authedDb(USER_C), 'pockets', POCKET_A), deletion(USER_C)));
     await assertFails(addEntry(USER_C, 'expense'));
     await assertFails(addEntry(USER_C, 'fund'));
+    await assertFails(updateDoc(doc(authedDb(USER_C), 'transactions', TX_B), { description: 'Changed' }));
     const guest = getTestEnv().unauthenticatedContext().firestore();
     await assertFails(updateDoc(doc(guest, 'pockets', POCKET_A), deletion(USER_B)));
   });
 
-  it('blocks a spender from editing a provider transaction', async () => {
-    await assertFails(updateDoc(doc(authedDb(USER_B), 'transactions', TX_A), {
-      amount: 140,
-      updatedAt: Timestamp.now(),
-    }));
-  });
+  it.each([
+    { actor: USER_B, owner: USER_A, id: TX_A, amount: 150, total: 'totalFunded', sign: 1 },
+    { actor: USER_A, owner: USER_B, id: TX_B, amount: 10, total: 'totalSpent', sign: -1 },
+  ])('lets $actor edit and delete the other member’s entry', async ({ actor, owner, id, amount, total, sign }) => {
+    const db = authedDb(actor);
+    const entry = doc(db, 'transactions', id);
+    const pocket = doc(db, 'pockets', POCKET_A);
+    await assertSucceeds(updateDoc(entry, { description: 'Corrected description' }));
 
-  it('allows a provider to edit a spender transaction', async () => {
-    const db = authedDb(USER_A);
-    const batch = writeBatch(db);
-    batch.update(doc(db, 'transactions', TX_B), {
-      amount: 12,
-      updatedAt: Timestamp.now(),
-    });
-    batch.update(doc(db, 'pockets', POCKET_A), {
-      balance: increment(-2),
-      totalSpent: increment(2),
-      lastLedgerTransactionId: TX_B,
-    });
-    await assertSucceeds(batch.commit());
+    const edit = writeBatch(db);
+    edit.update(entry, { amount: amount + 2, updatedAt: Timestamp.now() });
+    edit.update(pocket, { balance: increment(sign * 2), [total]: increment(2), lastLedgerTransactionId: id });
+    await assertSucceeds(edit.commit());
+
+    const remove = writeBatch(db);
+    remove.update(entry, deletion(actor));
+    remove.update(pocket, { balance: increment(-sign * (amount + 2)), [total]: increment(-(amount + 2)), lastLedgerTransactionId: id });
+    await assertSucceeds(remove.commit());
+    expect((await getDoc(entry)).data()).toMatchObject({ userId: owner, deleted: true, deletedBy: actor });
+    expect((await getDoc(pocket)).data()?.balance).toBe(100 - sign * amount);
+    await assertFails(updateDoc(entry, { description: 'Late correction' }));
   });
 
   it('prevents transaction immutable field changes', async () => {
@@ -286,6 +289,7 @@ describe('firestore.rules', () => {
     }));
     const remaining = await assertSucceeds(getDoc(doc(authedDb(USER_B), 'pockets', POCKET_A)));
     expect(remaining.data()?.roles).toEqual({ [USER_B]: 'provider' });
+    await assertFails(updateDoc(doc(authedDb(USER_A), 'transactions', TX_A), { description: 'Edit after leaving' }));
   });
 
   it('blocks unrelated users from private user profiles', async () => {

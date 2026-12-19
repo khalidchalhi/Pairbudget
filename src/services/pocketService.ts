@@ -734,16 +734,8 @@ export interface UpdateTransactionInput {
   amount: number;
 }
 
-const validateTransactionPermission = (
-  pocket: Pocket,
-  actorUid: string,
-  transactionOwnerUid: string
-) => {
-  const isParticipant = pocket.participants.includes(actorUid);
-  const actorRole = pocket.roles[actorUid];
-  const canManage = actorUid === transactionOwnerUid || actorRole === 'provider';
-
-  if (!isParticipant || !canManage) {
+const validateTransactionPermission = (pocket: Pocket, actorUid: string) => {
+  if (!isActivePocketMember(pocket, actorUid)) {
     throw new Error('You are not authorized to modify this transaction');
   }
 };
@@ -778,7 +770,6 @@ export const updateTransaction = async (
       }
 
       const pocketId = String(transactionData.pocketId ?? '');
-      const transactionOwnerUid = String(transactionData.userId ?? '');
       const previousType: 'fund' | 'expense' = transactionData.type === 'fund' ? 'fund' : 'expense';
       const previousAmount = Number(transactionData.amount ?? 0);
 
@@ -793,7 +784,7 @@ export const updateTransaction = async (
         throw new Error('Pocket not available');
       }
 
-      validateTransactionPermission(pocket, actorUid, transactionOwnerUid);
+      validateTransactionPermission(pocket, actorUid);
 
       const nextAmount = Math.round(normalizedAmount * 100) / 100;
       const fundedDelta = (updates.type === 'fund' ? nextAmount : 0) - (previousType === 'fund' ? previousAmount : 0);
@@ -855,7 +846,6 @@ export const deleteTransaction = async (
       }
 
       const pocketId = String(transactionData.pocketId ?? '');
-      const transactionOwnerUid = String(transactionData.userId ?? '');
       const transactionType: 'fund' | 'expense' = transactionData.type === 'fund' ? 'fund' : 'expense';
       const transactionAmount = Number(transactionData.amount ?? 0);
 
@@ -870,7 +860,7 @@ export const deleteTransaction = async (
         throw new Error('Pocket not available');
       }
 
-      validateTransactionPermission(pocket, actorUid, transactionOwnerUid);
+      validateTransactionPermission(pocket, actorUid);
 
       firestoreTransaction.update(transactionRef, {
         deleted: true,

@@ -115,12 +115,6 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
     .map(amount => formatCurrency(amount, { locale, currency: preferredCurrency }));
   const figureWidth = (label: string) => ({ '--figure-length': Math.max(7, [...label].length) }) as CSSProperties;
 
-  const canManageTransaction = useCallback((transaction: Transaction) => {
-    if (!user || !currentPocket) return false;
-    const role = currentPocket.roles[user.uid];
-    return transaction.userId === user.uid || role === 'provider';
-  }, [currentPocket, user]);
-
   const handleTransactionSubmit = useCallback(async (data: { type: 'fund' | 'expense'; category: string; description: string; amount: string; clientMutationId: string }) => {
     if (!user || !currentPocket) return;
     const amount = parseFloat(data.amount);
@@ -363,9 +357,9 @@ const Dashboard: React.FC<DashboardProps> = ({ degradedMessage = null }) => {
                   transaction={t}
                   userName={userNames[t.userId] || tDashboard('recentTransactions.unknownUser')}
                   currency={preferredCurrency}
-                  showActions={canManageTransaction(t)}
-                  onEdit={canManageTransaction(t) ? () => openEditTransactionModal(t) : undefined}
-                  onDelete={canManageTransaction(t) ? () => openDeleteTransactionModal(t) : undefined}
+                  showActions={t.pocketId === currentPocket.id}
+                  onEdit={() => openEditTransactionModal(t)}
+                  onDelete={() => openDeleteTransactionModal(t)}
                 />
               ))
             )}

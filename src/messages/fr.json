@@ -399,14 +399,14 @@
       "overdrawn": "À découvert"
     },
     "roles": {
-      "shared": "Les deux rôles permettent d’ajouter des fonds, d’enregistrer des dépenses et de supprimer la poche partagée.",
+      "shared": "Chacun de vous peut ajouter des fonds, enregistrer des dépenses, modifier ou supprimer toute transaction et supprimer la poche partagée.",
       "provider": {
         "name": "Fournisseur",
-        "desc": "Peut modifier ou supprimer toute transaction"
+        "desc": "En général, j’alimente la poche."
       },
       "spender": {
         "name": "Dépensier",
-        "desc": "Peut modifier ou supprimer ses propres transactions uniquement"
+        "desc": "En général, je gère les dépenses du quotidien."
       }
     }
   },

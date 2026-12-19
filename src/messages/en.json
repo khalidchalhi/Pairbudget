@@ -399,14 +399,14 @@
       "overdrawn": "Overdrawn"
     },
     "roles": {
-      "shared": "Both roles can add funds, record expenses and delete the shared pocket.",
+      "shared": "Either of you can add funds, record expenses, edit or delete any transaction, and delete the shared pocket.",
       "provider": {
         "name": "Provider",
-        "desc": "Edit or delete any transaction"
+        "desc": "I usually put money into the pocket."
       },
       "spender": {
         "name": "Spender",
-        "desc": "Edit or delete only your own transactions"
+        "desc": "I usually handle day-to-day spending."
       }
     }
   },

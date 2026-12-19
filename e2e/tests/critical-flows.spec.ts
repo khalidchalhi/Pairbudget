@@ -167,21 +167,44 @@ test.describe('shared pocket lifecycle', () => {
       await fundForm.locator('button[type=submit]').click();
       await expect(page.locator('.balance-primary')).toContainText('3,500.50');
 
-      // The spender can fund the same pocket without gaining control over the provider's entries.
       await phone.locator('.bnav [data-page=home]').click();
-      await expect(phone.getByText('Provider groceries')).toBeVisible();
-      await expect(phone.getByLabel('Actions for Provider groceries')).toHaveCount(0);
+      await phone.getByLabel('Actions for Provider groceries').click();
+      await phone.getByRole('button', { name: 'Edit transaction' }).click();
+      await editForm.getByLabel('Amount').fill('90');
+      await editForm.getByRole('button', { name: 'Save changes' }).click();
+      await expect(page.locator('.balance-primary')).toContainText('3,510.50');
+      await expect(phone.locator('.tx-row').filter({ hasText: 'Provider groceries' })).toContainText('Nora Brooks');
       await phone.getByRole('button', { name: 'Add', exact: true }).click();
       await phone.locator('.sheet-row').filter({ hasText: 'Add Funds' }).click();
       await expenseForm.getByLabel('Amount').fill('50');
       await expenseForm.getByLabel('Description').fill('Spender funding');
       await expenseForm.locator('button[type=submit]').click();
       await expect(page.getByText('Spender funding')).toBeVisible();
-      await expect(page.locator('.balance-primary')).toContainText('3,550.50');
-      if (testInfo.project.name === 'Desktop Chrome') {
-        await page.getByRole('link', { name: 'History' }).click();
-        await expect(page.locator('.activity-day')).toContainText('Spender funding');
-      }
+      await expect(page.locator('.balance-primary')).toContainText('3,560.50');
+
+      await page.goto('/en/all-transactions');
+      await page.getByLabel('Actions for Spender funding').click();
+      await page.getByRole('button', { name: 'Edit transaction' }).click();
+      await fundForm.getByLabel('Amount').fill('60');
+      await fundForm.getByRole('button', { name: 'Save changes' }).click();
+      await expect(phone.locator('.balance-primary')).toContainText('3,570.50');
+      await expect(page.locator('.tx-row').filter({ hasText: 'Spender funding' })).toContainText('Lina Brooks');
+      await page.getByLabel('Actions for Spender funding').click();
+      await page.getByRole('button', { name: 'Delete transaction' }).click();
+      await fundForm.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(phone.locator('.balance-primary')).toContainText('3,510.50');
+      await expect(phone.getByText('Spender funding', { exact: true })).toBeHidden();
+
+      await phone.goto('/en/all-transactions');
+      await phone.getByLabel('Actions for Provider groceries').click();
+      await phone.getByRole('button', { name: 'Delete transaction' }).click();
+      await expenseForm.getByRole('button', { name: 'Delete', exact: true }).click();
+      await expect(phone.getByText('Provider groceries', { exact: true })).toBeHidden();
+      await phone.locator('.bnav [data-page=home]').click();
+      await expect(phone.locator('.balance-primary')).toContainText('3,600.50');
+      await page.reload();
+      await expect(page.getByText('December household money', { exact: true })).toBeVisible();
+      await expect(page.getByText('Provider groceries', { exact: true })).toBeHidden();
       await phone.locator('.bnav [data-page=pockets]').click();
       await expect(phone.locator('.pocket-list-balance')).toHaveAttribute('data-money', 'positive');
       await phone.getByRole('button', { name: 'Edit', exact: true }).click();

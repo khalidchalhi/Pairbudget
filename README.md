@@ -10,7 +10,7 @@ PairBudget is a real-time, mobile-first web app that lets two people manage shar
 
 ## Features
 
-- **Two roles** — Both members can fund the pocket, record expenses and delete the pocket. Individual transaction permissions differ by role.
+- **Shared pockets** — Providers and spenders can both add funds, record expenses, edit or delete either member’s transactions, and delete the pocket.
 - **Real-time sync** — Firestore listeners push changes instantly to both users.
 - **Invite system** — Share a 6-character code or link to bring your partner in.
 - **Multi-pocket** — Create or join multiple pockets and switch between them.
@@ -118,8 +118,8 @@ With the app running in that shell, point `E2E_BASE_URL` at its local URL and ru
 |---|---|---|
 | Add funds | ✓ | ✓ |
 | Record expenses | ✓ | ✓ |
-| Edit any transaction | ✓ | own only |
-| Delete any transaction | ✓ | own only |
+| Edit any transaction | ✓ | ✓ |
+| Delete any transaction | ✓ | ✓ |
 | View full history | ✓ | ✓ |
 | Invite partners | ✓ | ✓ |
 | Delete pocket | ✓ | ✓ |
@@ -210,7 +210,7 @@ Protected app routes send `Cache-Control: no-store, max-age=0`. Firebase Auth an
 
 - Firestore security rules enforce per-pocket data isolation — users can only read pockets and transactions they belong to.
 - Private `users/{uid}` profiles are owner-only. Transaction display names come from minimal `publicUsers/{uid}` documents that do not include email, pocket IDs, language preferences, or private settings.
-- Transaction rules match the product contract: providers can edit/delete any transaction in their pocket, while spenders can edit/delete only their own.
+- Either active member can edit or delete any transaction in their pocket. Edits preserve the original author and date.
 - Transaction rules lock immutable fields such as `pocketId`, `userId`, `createdAt`, and `date`.
 - Audit logs are written through a trusted callable Cloud Function and are not readable, writable, updateable, or deleteable by clients.
 - Invite creation, pocket join, transaction creation, and destructive actions are designed to be retry-safe; see [`docs/abuse-control-and-idempotency.md`](docs/abuse-control-and-idempotency.md).

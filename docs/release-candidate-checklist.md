@@ -26,8 +26,8 @@
 | Add funds | Not run manually | Service/unit coverage exists; full UI flow remains behind `RUN_E2E_FULL`. |
 | Add expense | Not run manually | Service/unit coverage exists; full UI flow remains behind `RUN_E2E_FULL`. |
 | Edit own transaction | Not run manually | Service/rules coverage exists. |
-| Provider edits spender transaction | Automated rule coverage | Firestore rules test allows provider to edit spender transaction. |
-| Spender blocked from editing provider transaction | Automated rule coverage | Firestore rules test blocks spender edit of provider transaction. |
+| Provider edits and deletes spender transaction | Automated | Two-member browser flow and Firestore rules tests. |
+| Spender edits and deletes provider transaction | Automated | Two-member browser flow and Firestore rules tests. |
 | Delete transaction | Not run manually | Service/rules coverage exists; full UI flow pending. |
 | All transactions pagination | Not run manually | Bounded query behavior is documented and unit tested. |
 | Filters | Not run manually | UI smoke pending authenticated seeded data. |
@@ -69,7 +69,7 @@ Metrics to collect during seeded QA:
 |---|---|---|
 | User C cannot read User A/B pocket | Automated | Firestore rules tests pass. |
 | User C cannot query transactions by pocket ID | Automated | Rules deny unrelated transaction read; query behavior should be spot-checked in emulator/staging. |
-| User B cannot mutate User A transaction unless allowed | Automated | Rules tests block spender edit of provider transaction. |
+| Transaction edits require active pocket membership | Automated | Rules tests cover unrelated users, former members and deleted pockets. |
 | Logged-out dashboard route redirects | Automated | Playwright smoke passes across mobile/tablet/desktop. |
 | Browser back after logout does not show fresh private data | Not run manually | Requires live seeded auth session. |
 | Direct Firestore writes fail where they should | Automated | Rules tests cover profiles, transactions, invites, joins, and audit logs. |

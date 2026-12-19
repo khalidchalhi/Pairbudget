@@ -198,12 +198,6 @@ export default function AllTransactionsPage() {
     setDateTo('');
   };
 
-  const canManageTransaction = (tx: Transaction) => {
-    if (!user || !currentPocket) return false;
-    const role = currentPocket.roles[user.uid];
-    return tx.userId === user.uid || role === 'provider';
-  };
-
   const handleUpdateTransaction = async (data: { type: 'fund' | 'expense'; category: string; description: string; amount: string }) => {
     if (!user || !selectedTransaction) return;
     const amount = Number(data.amount);
@@ -440,9 +434,9 @@ export default function AllTransactionsPage() {
                     userName={tx.userName}
                     currency={preferredCurrency}
                     dateDisplay="time"
-                    showActions={canManageTransaction(tx)}
-                    onEdit={canManageTransaction(tx) ? () => { setSelectedTransaction(tx); setShowEditModal(true); } : undefined}
-                    onDelete={canManageTransaction(tx) ? () => { setSelectedTransaction(tx); setShowDeleteModal(true); } : undefined}
+                    showActions={tx.pocketId === currentPocket.id}
+                    onEdit={() => { setSelectedTransaction(tx); setShowEditModal(true); }}
+                    onDelete={() => { setSelectedTransaction(tx); setShowDeleteModal(true); }}
                   />
                 ))}
               </motion.div>
